@@ -1,11 +1,11 @@
 pub mod activity;
 pub mod affiliates;
 pub mod cart;
-pub mod invoice_pdfs;
 pub mod invoices;
 pub mod licenses;
 pub mod media;
 pub mod orders;
+pub mod pdfs;
 pub mod provisioning;
 pub mod quotes;
 pub mod renewals;

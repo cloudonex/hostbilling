@@ -15,6 +15,7 @@ pub mod media_library;
 pub mod menus;
 pub mod orders;
 pub mod pages;
+pub mod quote_pdfs;
 pub mod quotes;
 pub mod servers;
 pub mod services;

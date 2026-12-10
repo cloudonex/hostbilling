@@ -7,6 +7,7 @@ use laravel::validation::invalid;
 use serde::Serialize;
 
 use super::Filters;
+use crate::actions::pdfs;
 use crate::actions::quotes::{self, QuoteItem};
 use crate::mail::{self, Notice};
 use crate::support::i18n;
@@ -180,6 +181,7 @@ pub async fn send(Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
         Some(user_id) => i18n::for_user(user_id).await?,
         None => settings.default_locale.clone(),
     };
+    let pdf = pdfs::quote_attachment(&quote).await;
     let notice = i18n::using(&locale, || {
         let notice = Notice::new(i18n::t_with(
             "Quote :number: :subject",
@@ -191,7 +193,8 @@ pub async fn send(Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
         ))
         .detail(i18n::t("Quote"), &quote.number)
         .detail(i18n::t("Total"), mail::money(quote.total, &settings.currency_symbol))
-        .detail(i18n::t("Valid until"), quote.valid_until.to_string());
+        .detail(i18n::t("Valid until"), quote.valid_until.to_string())
+        .attach(pdf);
 
         if quote.user_id.is_some() {
             notice.action(

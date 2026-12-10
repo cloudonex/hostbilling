@@ -1,7 +1,7 @@
 use laravel::prelude::*;
 
 use crate::http::handlers::client::{
-    account, affiliate, credits, dashboard, domains, downloads, invoice_pdfs, invoices, quotes, services,
+    account, affiliate, credits, dashboard, domains, downloads, invoice_pdfs, invoices, quote_pdfs, quotes, services,
 };
 use crate::http::handlers::payments;
 
@@ -22,6 +22,7 @@ pub fn routes(route: &mut Router) {
     route.post("/credit", credits::store);
     route.get("/quotes", quotes::index);
     route.get("/quotes/{quote}", quotes::show);
+    route.get("/quotes/{quote}/pdf", quote_pdfs::show);
     route.post("/quotes/{quote}/response", quotes::respond);
     route.get("/affiliate", affiliate::show);
     route.post("/affiliate", affiliate::store);

@@ -78,7 +78,7 @@ pub async fn replace_items(id: i64, items: &[QuoteItem], discount: i64) -> larav
     }
 
     // Taxed for the client as they are now; a quote for a lead is taxed as if they were local.
-    let user_id: Option<i64> = db::query!("SELECT user_id FROM quotes WHERE id = {id}")
+    let user_id: Option<i64> = db::query!("SELECT user_id FROM quotes WHERE id = {id} AND user_id IS NOT NULL")
         .scalar()
         .await?;
     let client = match user_id {

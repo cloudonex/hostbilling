@@ -24,9 +24,14 @@ export default function Show({
     return (
         <ClientLayout>
             <Head title={t('Quote :number', { number: quote.number })} />
-            <Link href="/client/quotes" className="text-sm font-medium text-ink-500 hover:text-ink-900">
-                <span className="inline-block rtl:-scale-x-100">←</span> {t('Quotes')}
-            </Link>
+            <div className="flex items-center justify-between">
+                <Link href="/client/quotes" className="text-sm font-medium text-ink-500 hover:text-ink-900">
+                    <span className="inline-block rtl:-scale-x-100">←</span> {t('Quotes')}
+                </Link>
+                <ButtonLink href={`/client/quotes/${quote.uuid}/pdf`} download variant="secondary" size="sm">
+                    {t('Download PDF')}
+                </ButtonLink>
+            </div>
             <div className="mt-4 space-y-6">
                 <QuoteDocument quote={quote} items={items} notes={notes} terms={terms} />
                 {quote.status === 'sent' && (

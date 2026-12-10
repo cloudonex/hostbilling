@@ -1,4 +1,4 @@
-// An invoice. Everything printed comes from /data.json, already translated and formatted.
+// An invoice or a quote. Everything printed comes from /data.json, already translated and formatted.
 #let data = json("/data.json")
 #let l = data.labels
 #let ink = rgb("#14112b")
@@ -40,7 +40,7 @@
       text(size: 15pt, weight: "bold", fill: accent, data.company.name)
     }
     #v(7mm)
-    #caps(l.invoice) \
+    #caps(data.heading) \
     #text(size: 20pt, weight: "bold", figure-text(data.number))
     #if data.stamp != none {
       h(4mm)
@@ -51,6 +51,10 @@
         baseline: -2pt,
         text(size: 8pt, weight: "bold", fill: accent, upper(data.stamp)),
       )
+    }
+    #if data.subject != none {
+      v(1mm)
+      text(size: 11pt, data.subject)
     }
   ],
   [
@@ -66,20 +70,14 @@
   column-gutter: 8mm,
   align: (start, start, end),
   [
-    #caps(l.billed_to) \
+    #caps(data.client.label) \
     #text(weight: "bold", data.client.name) \
     #stack-lines(data.client.lines)
   ],
+  data.dates.map(date => [#caps(date.label) \ #figure-text(date.value)]).join(v(2mm)),
   [
-    #caps(l.issued) \
-    #data.issue_date
-    #v(2mm)
-    #caps(l.due) \
-    #data.due_date
-  ],
-  [
-    #caps(l.balance_due) \
-    #text(size: 16pt, weight: "bold", figure-text(data.balance))
+    #caps(data.highlight.label) \
+    #text(size: 16pt, weight: "bold", figure-text(data.highlight.value))
   ],
 )
 
@@ -167,13 +165,20 @@
   block(width: 100%, inset: (top: 4mm), stroke: (top: 0.5pt + line-color), muted(data.notes))
 }
 
-#if data.pay_url != none {
+#if data.terms != none {
+  v(6mm)
+  caps(l.terms)
+  v(1mm)
+  muted(data.terms)
+}
+
+#if data.action != none {
   v(8mm)
   block(
     width: 100%,
     inset: 4mm,
     radius: 3pt,
     fill: accent.lighten(92%),
-    [#text(weight: "bold", l.pay_online) #h(2mm) #link(data.pay_url, text(fill: accent, data.pay_url))],
+    [#text(weight: "bold", data.action.label) #h(2mm) #link(data.action.url, text(fill: accent, data.action.url))],
   )
 }

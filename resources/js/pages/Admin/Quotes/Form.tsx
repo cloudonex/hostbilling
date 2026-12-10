@@ -92,6 +92,9 @@ export default function Form({
                                     {t('Delete')}
                                 </Button>
                             )}
+                            <ButtonLink href={`/admin/quotes/${quote.uuid}/pdf`} download variant="secondary">
+                                {t('Download PDF')}
+                            </ButtonLink>
                             <Button
                                 variant="secondary"
                                 onClick={() => router.post(`/admin/quotes/${quote.uuid}/delivery`)}

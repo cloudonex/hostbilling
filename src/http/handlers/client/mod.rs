@@ -6,5 +6,6 @@ pub mod domains;
 pub mod downloads;
 pub mod invoice_pdfs;
 pub mod invoices;
+pub mod quote_pdfs;
 pub mod quotes;
 pub mod services;

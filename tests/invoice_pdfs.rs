@@ -1,5 +1,5 @@
-use app::actions::invoice_pdfs;
 use app::actions::invoices::{self, NewItem};
+use app::actions::pdfs;
 use app::mail::Notice;
 use app::models::User;
 use app::support::tax::{self, TaxSettings};
@@ -14,7 +14,7 @@ async fn clients_download_their_invoices_as_pdfs(app: Application) -> laravel::R
     let admin = User::factory().admin().create().await?;
     let invoice = invoices::create(client.id as i64, vec![NewItem::manual("Hosting", 1000)], None, None).await?;
     let url = format!("/client/invoices/{}/pdf", invoice.uuid);
-    let name = invoice_pdfs::file_name(&invoice);
+    let name = pdfs::invoice_file_name(&invoice);
 
     app.get(&url)
         .acting_as(&client)
@@ -56,10 +56,10 @@ async fn pdfs_carry_taxes_payments_and_the_clients_language(_app: Application) -
     invoices::apply_payment(invoice.id, "manual", Some("TX-1"), 5_000, 0, None).await?;
     let invoice = invoices::find(invoice.id).await?.expect("invoice");
 
-    let pdf = invoice_pdfs::render(&invoice).await?;
+    let pdf = pdfs::invoice(&invoice).await?;
     assert!(pdf.starts_with(b"%PDF"));
 
-    let bengali = invoice_pdfs::render_in(&invoice, "bn").await?;
+    let bengali = pdfs::invoice_in(&invoice, "bn").await?;
     assert!(bengali.starts_with(b"%PDF"));
 
     Ok(())
