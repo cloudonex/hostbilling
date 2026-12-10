@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import { icons } from '@/components/icons';
+import AdminSearch from '@/components/AdminSearch';
 import PanelLayout, { type NavItem, type NavSection } from '@/layouts/PanelLayout';
 import { type Ability, useCan } from '@/lib/access';
 import { tk, useT } from '@/lib/i18n';
@@ -99,7 +100,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         .filter((section) => section.items.length > 0);
 
     return (
-        <PanelLayout sections={allowed} home="/admin" badge={t('Administration')}>
+        <PanelLayout
+            sections={allowed}
+            home="/admin"
+            badge={t('Administration')}
+            search={<AdminSearch pages={allowed.flatMap((section) => section.items)} />}
+        >
             {children}
         </PanelLayout>
     );

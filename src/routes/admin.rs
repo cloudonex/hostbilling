@@ -1,10 +1,10 @@
-use laravel::http::middleware::LimitUploads;
+use laravel::http::middleware::{LimitUploads, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::admin::{
     affiliates, announcements, audit_logs, billing_runs, branding, canned_replies, catalog, clients, dashboard,
     domains, help_articles, help_categories, help_sections, invoice_pdfs, invoices, localisation, media, media_library,
-    menus, orders, pages, quote_pdfs, quotes, roles, servers, services, settings, staff, support_settings,
+    menus, orders, pages, quote_pdfs, quotes, roles, search, servers, services, settings, staff, support_settings,
     tax_settings, ticket_departments, tickets,
 };
 
@@ -142,6 +142,10 @@ pub fn routes(route: &mut Router) {
     route.post("/canned-replies", canned_replies::store);
     route.put("/canned-replies/{reply}", canned_replies::update);
     route.delete("/canned-replies/{reply}", canned_replies::destroy);
+
+    route
+        .get("/search", search::index)
+        .middleware(Throttle::per_minute(120).bucket("admin-search"));
 
     route.get("/help-articles", help_articles::index);
     route.get("/help-articles/create", help_articles::create);

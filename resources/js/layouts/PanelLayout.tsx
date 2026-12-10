@@ -26,11 +26,14 @@ export default function PanelLayout({
     sections,
     home,
     badge,
+    search,
     children,
 }: {
     sections: NavSection[];
     home: string;
     badge?: string;
+    /** Shown in the header in place of the language switcher. */
+    search?: ReactNode;
     children: ReactNode;
 }) {
     const t = useT();
@@ -114,12 +117,23 @@ export default function PanelLayout({
                             <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
                         </svg>
                     </button>
-                    <Link href="/" className="hidden text-sm font-medium text-ink-500 hover:text-ink-900 sm:block">
-                        <span className="inline-block rtl:-scale-x-100">←</span> {t('Back to website')}
-                    </Link>
-                    <div className="flex items-center gap-3">
-                        <LanguageSwitcher className="hidden sm:inline-flex" />
-                        <div className="text-end">
+                    {search ?? (
+                        <Link href="/" className="hidden text-sm font-medium text-ink-500 hover:text-ink-900 sm:block">
+                            <span className="inline-block rtl:-scale-x-100">←</span> {t('Back to website')}
+                        </Link>
+                    )}
+                    <div className="flex shrink-0 items-center gap-3">
+                        {search ? (
+                            <Link
+                                href="/"
+                                className="hidden text-sm font-medium text-ink-500 hover:text-ink-900 xl:block"
+                            >
+                                {t('View website')}
+                            </Link>
+                        ) : (
+                            <LanguageSwitcher className="hidden sm:inline-flex" />
+                        )}
+                        <div className="hidden text-end md:block">
                             <p className="text-sm font-semibold">{auth.user?.name}</p>
                             <p className="text-xs text-ink-500">{auth.user?.email}</p>
                         </div>

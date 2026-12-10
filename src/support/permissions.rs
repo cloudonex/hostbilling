@@ -152,6 +152,8 @@ pub fn required(method: &str, path: &str) -> Needs {
 
     match first {
         "" => Needs::Staff,
+        // Each kind of result is filtered by the searcher's own permissions.
+        "search" => Needs::Staff,
         "clients" if path.ends_with("/impersonation") => Needs::Any(&["clients.impersonate"]),
         "clients" if path.ends_with("/create") || path.ends_with("/edit") => Needs::Any(&["clients.manage"]),
         "clients" => either(&["clients.view"], &["clients.manage"]),

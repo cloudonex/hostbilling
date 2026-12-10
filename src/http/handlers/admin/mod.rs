@@ -22,6 +22,7 @@ pub mod pages;
 pub mod quote_pdfs;
 pub mod quotes;
 pub mod roles;
+pub mod search;
 pub mod servers;
 pub mod services;
 pub mod settings;
