@@ -35,9 +35,10 @@ pub async fn create(server: &Server, service: &Service, product: &Product, email
     .await?;
 
     Ok(Account {
-        username,
-        password,
+        username: Some(username),
+        password: Some(password),
         ip: server.ip_address.clone(),
+        remote_id: None,
     })
 }
 

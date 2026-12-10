@@ -184,14 +184,22 @@ pub async fn provision(service_id: i64) -> laravel::Result<()> {
         .unwrap_or_default();
 
     let account = modules::create(&product, &server, &service, &email).await?;
+    if let Some(remote_id) = &account.remote_id {
+        db::query!("UPDATE services SET remote_id = {remote_id} WHERE id = {service_id}")
+            .update()
+            .await?;
+    }
+    let access_details = (product.module == "aeflow")
+        .then(|| service.domain.as_ref().map(|domain| format!("https://{domain}")))
+        .flatten();
 
     activate(
         service_id,
         Some(server_id),
-        Some(account.username),
-        Some(account.password),
+        account.username,
+        account.password,
         account.ip,
-        None,
+        access_details,
         true,
     )
     .await

@@ -877,10 +877,23 @@ export default function ProductForm({
                                         </Select>
                                     </Field>
                                     <Field
-                                        label={t('Package / plan name')}
-                                        hint={t('The package name on the server (e.g. WHM package).')}
+                                        label={
+                                            form.data.module === 'aeflow' ? t('Repository') : t('Package / plan name')
+                                        }
+                                        hint={
+                                            form.data.module === 'aeflow'
+                                                ? t(
+                                                      "A public GitHub repository with a deploy.aeflow.json, such as https://github.com/cloudonex/hostbilling. Add #branch for a branch other than main. Custom fields named like the file's inputs answer them.",
+                                                  )
+                                                : t('The package name on the server (e.g. WHM package).')
+                                        }
                                     >
                                         <Input
+                                            placeholder={
+                                                form.data.module === 'aeflow'
+                                                    ? 'https://github.com/owner/app'
+                                                    : undefined
+                                            }
                                             value={form.data.module_package}
                                             onChange={(e) => form.setData('module_package', e.target.value)}
                                         />

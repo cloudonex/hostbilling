@@ -161,6 +161,16 @@ function ServerForm({ server, modules, onDone }: { server: Server | null; module
         active: server?.active ?? true,
     });
 
+    const aeflow = form.data.module === 'aeflow';
+
+    function chooseModule(module: string) {
+        form.setData((data) => ({
+            ...data,
+            module,
+            username: module === 'aeflow' && data.username === 'root' ? '' : data.username,
+        }));
+    }
+
     function submit(event: FormEvent) {
         event.preventDefault();
         form.transform((data) => ({
@@ -182,7 +192,7 @@ function ServerForm({ server, modules, onDone }: { server: Server | null; module
                     <Input value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} />
                 </Field>
                 <Field label={t('Module')}>
-                    <Select value={form.data.module} onChange={(e) => form.setData('module', e.target.value)}>
+                    <Select value={form.data.module} onChange={(e) => chooseModule(e.target.value)}>
                         {modules
                             .filter((module) => module.id !== 'manual')
                             .map((module) => (
@@ -193,17 +203,23 @@ function ServerForm({ server, modules, onDone }: { server: Server | null; module
                             ))}
                     </Select>
                 </Field>
-                <Field label={t('Hostname')} error={form.errors.hostname}>
+                <Field label={aeflow ? t('Aeflow address') : t('Hostname')} error={form.errors.hostname}>
                     <Input
-                        placeholder="server1.example.com"
+                        placeholder={aeflow ? 'cloud.aeflow.com' : 'server1.example.com'}
                         value={form.data.hostname}
                         onChange={(e) => form.setData('hostname', e.target.value)}
                     />
                 </Field>
-                <Field label={t('IP address')}>
+                <Field
+                    label={t('IP address')}
+                    hint={aeflow ? t("The Aeflow server's IP, shown to clients for their DNS.") : undefined}
+                >
                     <Input value={form.data.ip_address} onChange={(e) => form.setData('ip_address', e.target.value)} />
                 </Field>
-                <Field label={t('Username')}>
+                <Field
+                    label={aeflow ? t('Aeflow server ID') : t('Username')}
+                    hint={aeflow ? t("In Aeflow, the ID in the server's address: /servers/<ID>.") : undefined}
+                >
                     <Input value={form.data.username} onChange={(e) => form.setData('username', e.target.value)} />
                 </Field>
                 <Field
@@ -211,7 +227,9 @@ function ServerForm({ server, modules, onDone }: { server: Server | null; module
                     hint={
                         server
                             ? t('Leave blank to keep the stored token. Stored encrypted.')
-                            : t('WHM: Manage API Tokens. Stored encrypted.')
+                            : aeflow
+                              ? t('Aeflow: Settings, Agent access, a token that can make changes. Stored encrypted.')
+                              : t('WHM: Manage API Tokens. Stored encrypted.')
                     }
                 >
                     <Input
@@ -221,7 +239,10 @@ function ServerForm({ server, modules, onDone }: { server: Server | null; module
                         onChange={(e) => form.setData('secret', e.target.value)}
                     />
                 </Field>
-                <Field label={t('Port')} hint={t('Blank = module default (2087 for WHM)')}>
+                <Field
+                    label={t('Port')}
+                    hint={aeflow ? t('Blank = the usual port') : t('Blank = module default (2087 for WHM)')}
+                >
                     <Input
                         inputMode="numeric"
                         value={form.data.port}

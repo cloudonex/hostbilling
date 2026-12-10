@@ -34,6 +34,8 @@ pub struct Service {
     pub custom_fields: serde_json::Value,
     #[serde(skip)]
     pub license_key: Option<String>,
+    #[serde(skip)]
+    pub remote_id: Option<String>,
 }
 
 impl Service {

@@ -21,6 +21,16 @@ Aeflow reads [`deploy.aeflow.json`](deploy.aeflow.json): it creates the PostgreS
 
 Installing it yourself instead? Set `SETUP_TOKEN` in `.env` to a long random value, then open `/setup/<token>` once to create the first administrator. The page closes as soon as an administrator exists.
 
+## Selling applications hosted on Aeflow
+
+The Aeflow provisioning module sells applications as hosting: each paid order becomes an application on one of your Aeflow servers, built and deployed from a public GitHub repository's `deploy.aeflow.json`.
+
+1. In Aeflow, create an API token that can make changes (Settings, Agent access).
+2. In HostBilling, add a server under Servers & modules with the module **Aeflow**: the panel's address, the Aeflow server's ID (from its address, `/servers/<ID>`) and the token. **Test connection** checks all three.
+3. Give a product the module **Aeflow**, that server, and the repository, such as `https://github.com/cloudonex/hostbilling` (`#branch` for a branch other than `main`). Products that require a domain use the client's domain for the application. Custom fields named like the file's `inputs` (for example `APP_NAME`) answer them.
+
+Suspending a service pauses the application, so visitors see a "back shortly" page; unsuspending serves it again, and terminating deletes it. Clients see whether their application is building, live or paused, and its welcome link, such as the page for creating the first administrator.
+
 ## Requirements
 
 - Rust 1.99 or later

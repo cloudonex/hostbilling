@@ -7,6 +7,7 @@ use serde_json::json;
 use super::dashboard::{self, InvoiceRow};
 use crate::actions::activity;
 use crate::models::{Server, Service, User};
+use crate::services::aeflow;
 use crate::support::i18n;
 use crate::support::{catalog, cycle};
 
@@ -34,6 +35,12 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<i
     .await?;
 
     let hosting = product.is_hosting();
+    let application = match server.as_ref().filter(|server| server.module == "aeflow") {
+        Some(server) if service.status == "active" && service.remote_id.is_some() => {
+            Some(application(server, &service).await)
+        }
+        _ => None,
+    };
     let access = (service.status == "active").then(|| {
         if !hosting {
             return json!({
@@ -47,10 +54,11 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<i
             "username": service.username,
             "password": service.plain_password(),
             "ip": service.dedicated_ip.clone().or(server.as_ref().and_then(|server| server.ip_address.clone())),
-            "hostname": server.as_ref().map(|server| server.hostname.clone()),
+            "hostname": server.as_ref().filter(|server| server.module != "aeflow").map(|server| server.hostname.clone()),
             "panel_url": server.as_ref().filter(|server| server.module == "cpanel").map(|server| format!("https://{}:2083", server.hostname)),
             "nameservers": server.as_ref().map(|server| server.nameservers.clone()).unwrap_or_default(),
             "details": service.access_details,
+            "application": application,
         })
     });
     let cycle_label = cycle::label(&service.billing_cycle);
@@ -99,4 +107,30 @@ pub async fn cancel(
     )?;
 
     Ok(Redirect::to(format!("/client/services/{id}")))
+}
+
+/// The Aeflow application behind a service, as the client sees it: building, live or paused, and the link its
+/// deploy.aeflow.json offers to finish setting it up, such as creating the first administrator.
+async fn application(server: &Server, service: &Service) -> serde_json::Value {
+    match aeflow::status(server, service).await {
+        Ok(status) => {
+            let state = if status.paused {
+                "paused"
+            } else if status.deployed {
+                "live"
+            } else if status.status == "failed" {
+                "failed"
+            } else {
+                "deploying"
+            };
+            json!({
+                "state": state,
+                "welcome": status.welcome.filter(|_| status.deployed).map(|(label, url)| json!({ "label": label, "url": url })),
+            })
+        }
+        Err(error) => {
+            tracing::warn!(service = service.id, %error, "couldn't read the Aeflow application");
+            json!({ "state": "unknown", "welcome": null })
+        }
+    }
 }

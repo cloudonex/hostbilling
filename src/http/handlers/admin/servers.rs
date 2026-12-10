@@ -53,7 +53,7 @@ pub struct ServerForm {
     pub port: Option<i32>,
     pub secure: bool,
     pub max_accounts: Option<i32>,
-    pub nameservers: Vec<String>,
+    pub nameservers: Vec<Option<String>>,
     pub active: bool,
 }
 
@@ -106,9 +106,10 @@ pub async fn test(Params(id): Params<i64>) -> laravel::Result<Redirect> {
     Ok(Redirect::to("/admin/servers"))
 }
 
-fn clean_nameservers(nameservers: &[String]) -> laravel::Result<serde_json::Value> {
+fn clean_nameservers(nameservers: &[Option<String>]) -> laravel::Result<serde_json::Value> {
     let cleaned: Vec<String> = nameservers
         .iter()
+        .flatten()
         .map(|ns| ns.trim().to_lowercase())
         .filter(|ns| !ns.is_empty())
         .collect();

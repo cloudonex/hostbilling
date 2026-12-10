@@ -2,6 +2,7 @@ use app::seeders;
 use laravel::db;
 use laravel::testing::prelude::*;
 
+#[allow(dead_code)] // Each test file compiles this module separately; not all of them use every helper.
 /// Seeds the demo catalog and returns the id of the visitor's open cart after ordering `plan`.
 pub async fn cart_with_plan(app: &Application, plan: &str) -> laravel::Result<String> {
     app.seed(seeders::database).await;

@@ -29,6 +29,11 @@ type HostingAccess = {
     panel_url: string | null;
     nameservers: string[];
     details: string | null;
+    /** For a service hosted on Aeflow. */
+    application?: {
+        state: 'deploying' | 'live' | 'paused' | 'failed' | 'unknown';
+        welcome: { label: string; url: string } | null;
+    } | null;
 };
 
 type DeliveryAccess = {
@@ -75,7 +80,9 @@ export default function Show({ service, product, access, invoices, cycle_label, 
                 }
                 description={service.domain ?? t('Service #:id', { id: service.id })}
                 actions={
-                    hostingAccess?.panel_url ? (
+                    hostingAccess?.application?.state === 'live' && service.domain ? (
+                        <ButtonLink href={`https://${service.domain}`}>{t('Open site')}</ButtonLink>
+                    ) : hostingAccess?.panel_url ? (
                         <ButtonLink href={hostingAccess.panel_url}>{t('Open control panel')}</ButtonLink>
                     ) : (
                         delivery?.download && (
@@ -182,6 +189,7 @@ export default function Show({ service, product, access, invoices, cycle_label, 
                             </Card>
                         )}
 
+                    {hostingAccess?.application && <ApplicationStatus application={hostingAccess.application} />}
                     {hostingAccess && (
                         <Card>
                             <CardHeader
@@ -293,5 +301,37 @@ export default function Show({ service, product, access, invoices, cycle_label, 
                 </form>
             </Modal>
         </ClientLayout>
+    );
+}
+
+function ApplicationStatus({ application }: { application: NonNullable<HostingAccess['application']> }) {
+    const t = useT();
+    const message = {
+        deploying: t(
+            "We're building and deploying your application. This usually takes a few minutes; reload the page to check.",
+        ),
+        live: t('Your application is live.'),
+        paused: t('Your application is paused, so visitors see a "back shortly" page.'),
+        failed: t("Your application couldn't be set up. Please open a ticket so we can fix it."),
+        unknown: t("The application's status can't be read right now."),
+    }[application.state];
+
+    return (
+        <Card className="mb-6">
+            <CardHeader title={t('Application')} />
+            <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+                <p className="text-sm">{message}</p>
+                {application.welcome && (
+                    <a
+                        href={application.welcome.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-10 items-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
+                    >
+                        {application.welcome.label}
+                    </a>
+                )}
+            </div>
+        </Card>
     );
 }
