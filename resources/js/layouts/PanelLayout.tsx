@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
 
+import DemoNotice from '@/components/DemoNotice';
 import Flash from '@/components/Flash';
 import ImpersonationBanner from '@/components/ImpersonationBanner';
 import Logo from '@/components/Logo';
@@ -153,6 +154,7 @@ export default function PanelLayout({
                 <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8">{children}</main>
             </div>
             <Flash />
+            <DemoNotice />
         </div>
     );
 }

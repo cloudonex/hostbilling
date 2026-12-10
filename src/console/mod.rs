@@ -1,4 +1,5 @@
 mod billing;
+mod demo;
 mod tickets;
 
 use laravel::schedule::{self, Schedule};

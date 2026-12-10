@@ -1,0 +1,34 @@
+use app::seeders;
+use laravel::db;
+use laravel::testing::prelude::*;
+
+#[laravel::test]
+async fn the_demo_fills_every_part_of_the_app(app: Application) -> laravel::Result<()> {
+    app.seed(seeders::demo).await;
+
+    let clients: Option<i64> = db::query!("SELECT COUNT(*) FROM users WHERE role = 'client'")
+        .scalar()
+        .await?;
+    let paid: Option<i64> = db::query!("SELECT COUNT(*) FROM payments").scalar().await?;
+    let tickets: Option<i64> = db::query!("SELECT COUNT(*) FROM tickets").scalar().await?;
+    let articles: Option<i64> = db::query!("SELECT COUNT(*) FROM help_articles").scalar().await?;
+    assert!(clients.unwrap_or_default() >= 30);
+    assert!(paid.unwrap_or_default() >= 50);
+    assert!(tickets.unwrap_or_default() >= 5);
+    assert!(articles.unwrap_or_default() >= 5);
+    let unpaid: Option<i64> = db::query!("SELECT COUNT(*) FROM invoices WHERE status = 'unpaid'")
+        .scalar()
+        .await?;
+    assert!(unpaid.unwrap_or_default() > 0, "some invoices are still to be paid");
+
+    app.post("/login")
+        .json(json!({ "email": "admin@cloudonex.com", "password": "demo1234" }))
+        .await
+        .assert_redirect_to("/admin");
+    app.post("/login")
+        .json(json!({ "email": "client@example.com", "password": "demo1234" }))
+        .await
+        .assert_redirect_to("/client");
+
+    Ok(())
+}

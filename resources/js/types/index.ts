@@ -40,6 +40,8 @@ export type SharedProps = {
         tickets_awaiting?: number | null;
     };
     cart: string | null;
+    /** The demo's sign-ins, only on a shared demo. */
+    demo?: { admin: string; client: string; password: string } | null;
     errors: Record<string, string>;
     locale: {
         current: string;

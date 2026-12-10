@@ -3,6 +3,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
 
+use crate::config::demo;
 use crate::http::handlers::impersonation;
 use crate::models::User;
 use crate::support::{branding, i18n, permissions, settings};
@@ -66,7 +67,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "switcher": switcher,
                 "languages": choices.iter().map(language).collect::<Vec<_>>(),
                 // Staff may pick any installed language for themselves.
-                "all": if staff {
+                "all": if staff && !demo::enabled() {
                     i18n::languages().iter().map(|l| json!({ "code": l.code, "name": l.name })).collect()
                 } else {
                     Vec::new()
@@ -91,6 +92,11 @@ impl inertia::Middleware for HandleInertiaRequests {
                 // The administrator signed in as this client, for the banner that takes them back.
                 "impersonator": impersonator.map(|admin| json!({ "name": admin.name })),
             }),
+            demo => demo::enabled().then(|| json!({
+                "admin": demo::ADMIN_EMAIL,
+                "client": demo::CLIENT_EMAIL,
+                "password": demo::PASSWORD,
+            })),
             cart => inertia::lazy(async move || session.get::<String>("cart_id")),
             nav => inertia::lazy(crate::support::menus::menus),
         })

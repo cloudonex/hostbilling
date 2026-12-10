@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import DemoNotice from '@/components/DemoNotice';
 import Flash from '@/components/Flash';
 import Logo from '@/components/Logo';
 import { useT } from '@/lib/i18n';
@@ -48,6 +49,7 @@ export default function AuthLayout({
                 </div>
             </div>
             <Flash />
+            <DemoNotice />
         </div>
     );
 }

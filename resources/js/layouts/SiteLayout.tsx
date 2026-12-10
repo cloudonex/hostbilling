@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import ImpersonationBanner from '@/components/ImpersonationBanner';
 import { type ReactNode, useState } from 'react';
 
+import DemoNotice from '@/components/DemoNotice';
 import Flash from '@/components/Flash';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import Logo from '@/components/Logo';
@@ -137,6 +138,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                 </div>
             </footer>
             <Flash />
+            <DemoNotice />
         </div>
     );
 }

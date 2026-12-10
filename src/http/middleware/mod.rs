@@ -1,3 +1,4 @@
+mod demo;
 mod handle_inertia_requests;
 
 use laravel::auth::Authenticated;
@@ -5,6 +6,7 @@ use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 use laravel::session::Session;
 
+pub use demo::demo_guard;
 pub use handle_inertia_requests::{HandleInertiaRequests, REFRESH_TRANSLATIONS};
 
 use crate::actions::affiliates;

@@ -1,3 +1,6 @@
+mod demo;
+
+pub use demo::demo;
 use laravel::db::{self, seeder};
 use laravel::model::create;
 use serde_json::json;

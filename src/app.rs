@@ -1,7 +1,7 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::{HandleInertiaRequests, audit_changes, set_locale};
+use crate::http::middleware::{HandleInertiaRequests, audit_changes, demo_guard, set_locale};
 use crate::models::User;
 use crate::routes;
 use crate::support::audit;
@@ -33,6 +33,7 @@ pub fn configure() -> ApplicationBuilder {
             middleware.web(|web| {
                 web.append(set_locale);
                 web.append(inertia::middleware(HandleInertiaRequests));
+                web.append(demo_guard);
                 web.append(audit_changes);
             });
         })
