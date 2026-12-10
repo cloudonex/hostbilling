@@ -14,8 +14,13 @@
         {{ vite_react_refresh() }}
         {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
         {{ inertia_head }}
+        {% if custom_code %}
+        <meta name="custom-code-area" content="{{ custom_code.area }}">
+        {{ custom_code.head | safe }}
+        {% endif %}
     </head>
     <body>
         {{ inertia }}
+        {% if custom_code %}{{ custom_code.body | safe }}{% endif %}
     </body>
 </html>

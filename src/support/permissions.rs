@@ -178,6 +178,8 @@ pub fn required(method: &str, path: &str) -> Needs {
         // Pickers for images in products, pages and branding.
         "media-library" => Needs::Any(&["website.manage", "catalog.manage", "settings.manage", "help.manage"]),
         "servers" => Needs::Any(&["servers.manage"]),
+        // Custom code runs in every visitor's browser, so only administrators may change it.
+        "settings" if path.starts_with("/settings/custom-code") => Needs::Administrator,
         "settings" => Needs::Any(&["settings.manage"]),
         "audit-log" => Needs::Any(&["audit.view"]),
         _ => Needs::Administrator,

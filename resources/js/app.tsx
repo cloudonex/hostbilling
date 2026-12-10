@@ -2,6 +2,7 @@ import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
 import type { Page } from '@inertiajs/core';
 
+import { codeArea } from '@/lib/codeArea';
 import type { Branding } from '@/types';
 
 /** Keeps the theme variables in step when branding changes without a full page load (e.g. after saving it). */
@@ -49,6 +50,25 @@ if (typeof document !== 'undefined') {
     };
     router.on('navigate', (event) => sync(event.detail.page));
     router.on('success', (event) => sync(event.detail.page));
+
+    // Custom code (analytics, live chat) is part of the HTML document, which Inertia visits don't replace. A
+    // visit into another area loads the whole page instead, so the admin never keeps the website's scripts.
+    const loadedArea = document.querySelector('meta[name="custom-code-area"]')?.getAttribute('content');
+    if (loadedArea) {
+        router.on('before', (event) => {
+            const { url, method } = event.detail.visit;
+            if (method === 'get' && codeArea(url.pathname) !== loadedArea) {
+                window.location.href = url.href;
+                return false;
+            }
+        });
+        // Redirects (such as signing in) land without a `before` for their target.
+        router.on('navigate', (event) => {
+            if (codeArea(new URL(event.detail.page.url, window.location.origin).pathname) !== loadedArea) {
+                window.location.reload();
+            }
+        });
+    }
 }
 
 if (import.meta.env.DEV && typeof document !== 'undefined') {

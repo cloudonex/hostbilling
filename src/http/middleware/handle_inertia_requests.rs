@@ -21,6 +21,10 @@ impl inertia::Middleware for HandleInertiaRequests {
         };
         let settings = settings::get().await?;
         let branding = branding::get().await?;
+        // Custom code goes into the HTML document, which only a full page load renders.
+        if request.header("X-Inertia").is_none() {
+            share_custom_code(request.uri().path()).await?;
+        }
         let session = request.session()?.clone();
         let current = i18n::current();
         let staff = user.as_ref().is_some_and(User::is_admin);
@@ -95,4 +99,21 @@ impl inertia::Middleware for HandleInertiaRequests {
     fn error_page(&self) -> Option<&str> {
         Some("Error")
     }
+}
+
+/// The administrator's custom code for this page's area, for `resources/views/app.html`. `area` is set only
+/// when some code exists, so the frontend reloads the page when a visit crosses into another area.
+async fn share_custom_code(path: &str) -> laravel::Result<()> {
+    let code = settings::custom_code().await?;
+    if code.is_empty() {
+        return Ok(());
+    }
+    let area = settings::code_area(path);
+    let (head, body) = code.for_area(area);
+    laravel::view::share(
+        "custom_code",
+        serde_json::json!({ "area": area, "head": head, "body": body }),
+    );
+
+    Ok(())
 }

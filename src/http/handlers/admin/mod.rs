@@ -6,6 +6,7 @@ pub mod branding;
 pub mod canned_replies;
 pub mod catalog;
 pub mod clients;
+pub mod custom_code;
 pub mod dashboard;
 pub mod domains;
 pub mod help_articles;

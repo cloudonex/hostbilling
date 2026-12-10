@@ -219,8 +219,8 @@ fn every_admin_route_names_what_it_needs() {
         .unwrap()
         .split_whitespace()
         .collect();
-    // Only administrators manage staff and roles.
-    let administrators_only = ["/staff", "/roles"];
+    // Only administrators manage staff and roles, and the custom code that runs in visitors' browsers.
+    let administrators_only = ["/staff", "/roles", "/settings/custom-code"];
     let mut unmapped = Vec::new();
 
     for method in ["get", "post", "put", "patch", "delete"] {

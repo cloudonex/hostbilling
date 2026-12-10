@@ -200,3 +200,92 @@ pub async fn put_support(support: &Support) -> laravel::Result<()> {
 
     Ok(())
 }
+
+/// Code an administrator pastes in for analytics, live chat and the like. It runs as written on the public
+/// website and the client portal (with sign-in pages), and never in the admin.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CustomCode {
+    pub website_head: String,
+    pub website_body: String,
+    pub portal_head: String,
+    pub portal_body: String,
+}
+
+impl CustomCode {
+    /// The `<head>` and end-of-`<body>` code for one area.
+    pub fn for_area(&self, area: &str) -> (&str, &str) {
+        match area {
+            "website" => (&self.website_head, &self.website_body),
+            "portal" => (&self.portal_head, &self.portal_body),
+            _ => ("", ""),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        [
+            &self.website_head,
+            &self.website_body,
+            &self.portal_head,
+            &self.portal_body,
+        ]
+        .iter()
+        .all(|code| code.trim().is_empty())
+    }
+}
+
+/// Which area a path belongs to for custom code. `resources/js/lib/codeArea.ts` mirrors this.
+pub fn code_area(path: &str) -> &'static str {
+    let under = |prefix: &str| path == prefix || path.starts_with(&format!("{prefix}/"));
+    if under("/admin") {
+        "admin"
+    } else if ["/client", "/login", "/register", "/setup"]
+        .iter()
+        .any(|prefix| under(prefix))
+    {
+        "portal"
+    } else {
+        "website"
+    }
+}
+
+pub async fn custom_code() -> laravel::Result<CustomCode> {
+    let value: Option<serde_json::Value> = db::query!("SELECT value FROM settings WHERE key = 'custom_code'")
+        .scalar()
+        .await?;
+
+    Ok(value
+        .and_then(|value| serde_json::from_value(value).ok())
+        .unwrap_or_default())
+}
+
+pub async fn put_custom_code(code: &CustomCode) -> laravel::Result<()> {
+    let value = serde_json::to_value(code)?;
+
+    db::query!(
+        "INSERT INTO settings (key, value) VALUES ('custom_code', {value})
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
+    )
+    .insert()
+    .await?;
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod code_area_tests {
+    use super::code_area;
+
+    #[test]
+    fn paths_fall_into_areas() {
+        assert_eq!(code_area("/admin"), "admin");
+        assert_eq!(code_area("/admin/clients"), "admin");
+        assert_eq!(code_area("/client/tickets"), "portal");
+        assert_eq!(code_area("/login"), "portal");
+        assert_eq!(code_area("/setup/abc"), "portal");
+        assert_eq!(code_area("/"), "website");
+        assert_eq!(code_area("/help/articles/x"), "website");
+        assert_eq!(code_area("/clients-stories"), "website");
+        assert_eq!(code_area("/administrator"), "website");
+    }
+}
