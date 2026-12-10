@@ -1,16 +1,18 @@
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
 use super::catalog::slugify;
-use crate::support::content;
 use crate::support::i18n;
+use crate::support::{content, keys};
 
 #[derive(Serialize, db::FromRow)]
 struct AnnouncementRow {
     id: i64,
+    uuid: Uuid,
     slug: String,
     title: String,
     body: String,
@@ -22,7 +24,7 @@ struct AnnouncementRow {
 
 pub async fn index() -> laravel::Result<Page> {
     let announcements = db::query!(
-        "SELECT id, slug, title, body, published, published_at, translations FROM announcements ORDER BY published_at DESC"
+        "SELECT id, uuid, slug, title, body, published, published_at, translations FROM announcements ORDER BY published_at DESC"
     )
     .select_as::<AnnouncementRow>()
     .await?;
@@ -66,7 +68,8 @@ pub async fn store(Valid(form): Valid<AnnouncementForm>) -> laravel::Result<Redi
     Ok(Redirect::to("/admin/announcements"))
 }
 
-pub async fn update(Params(id): Params<i64>, Valid(form): Valid<AnnouncementForm>) -> laravel::Result<Redirect> {
+pub async fn update(Params(key): Params<Uuid>, Valid(form): Valid<AnnouncementForm>) -> laravel::Result<Redirect> {
+    let id = keys::announcement(key).await?;
     let body = form.body.trim();
     let saved = content::saved("announcements", id).await?;
     let translations = content::clean(&form.translations, &saved, content::ANNOUNCEMENT)?;
@@ -83,7 +86,8 @@ pub async fn update(Params(id): Params<i64>, Valid(form): Valid<AnnouncementForm
     Ok(Redirect::to("/admin/announcements"))
 }
 
-pub async fn destroy(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn destroy(Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
+    let id = keys::announcement(key).await?;
     db::query!("DELETE FROM announcements WHERE id = {id}").delete().await?;
 
     Ok(Redirect::to("/admin/announcements"))

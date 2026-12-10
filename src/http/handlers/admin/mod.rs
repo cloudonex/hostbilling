@@ -63,7 +63,7 @@ pub struct ClientOption {
 }
 
 pub async fn clients_options() -> laravel::Result<Vec<ClientOption>> {
-    laravel::db::query!("SELECT id, name, email FROM users ORDER BY name LIMIT 2000")
+    laravel::db::query!("SELECT id, uuid, name, email FROM users ORDER BY name LIMIT 2000")
         .select_as()
         .await
 }

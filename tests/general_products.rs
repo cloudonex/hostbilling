@@ -145,12 +145,15 @@ async fn licence_products_assign_one_key_per_seat_when_paid(app: Application) ->
         .await?;
     assert_eq!(left, Some(7));
 
-    app.get(format!("/client/services/{}", service.id))
-        .acting_as(&client)
-        .await
-        .assert_ok()
-        .assert_inertia()
-        .equals("access.license_keys.0", json!("SHLD-DEMO-0001-KEY"));
+    app.get(format!(
+        "/client/services/{}",
+        app::support::keys::service_key(service.id).await?
+    ))
+    .acting_as(&client)
+    .await
+    .assert_ok()
+    .assert_inertia()
+    .equals("access.license_keys.0", json!("SHLD-DEMO-0001-KEY"));
 
     Ok(())
 }

@@ -9,6 +9,7 @@ import type { Meta } from '@/types';
 
 type ClientRow = {
     id: number;
+    uuid: string;
     name: string;
     email: string;
     company: string | null;
@@ -52,7 +53,7 @@ export default function Index({ clients, meta }: { clients: ClientRow[]; meta: M
                                 <tr key={client.id} className="hover:bg-slate-50">
                                     <Td>
                                         <Link
-                                            href={`/admin/clients/${client.id}`}
+                                            href={`/admin/clients/${client.uuid}`}
                                             className="font-semibold hover:text-brand-700"
                                         >
                                             {client.name}

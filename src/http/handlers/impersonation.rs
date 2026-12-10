@@ -4,16 +4,18 @@ use laravel::auth::Auth;
 use laravel::inertia;
 use laravel::prelude::*;
 use laravel::session::Session;
+use laravel::str::Uuid;
 
 use crate::actions::activity;
 use crate::models::User;
-use crate::support::i18n;
+use crate::support::{i18n, keys};
 
 /// The session key holding the id of the administrator who is signed in as a client.
 pub const IMPERSONATOR: &str = "impersonator_id";
 
 /// Signs the administrator in as the client. Only clients: an administrator can't become another administrator.
-pub async fn store(auth: Auth<User>, session: Session, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn store(auth: Auth<User>, session: Session, Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
+    let id = keys::client(key).await?;
     let admin = auth.user().await?.or_abort(403)?;
     let client = User::find(id as u64).await?.or_abort(404)?;
     laravel::abort_if(client.is_admin(), 403)?;
@@ -44,7 +46,7 @@ pub async fn destroy(auth: Auth<User>, session: Session) -> laravel::Result<Redi
     auth.login(&admin).await?;
     inertia::flash("success", i18n::t("You're back in your own account."))?;
 
-    Ok(Redirect::to(format!("/admin/clients/{}", client.id)))
+    Ok(Redirect::to(format!("/admin/clients/{}", client.uuid)))
 }
 
 /// The administrator behind this session, if one is signed in as a client and is still an administrator.

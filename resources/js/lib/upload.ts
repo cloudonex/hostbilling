@@ -65,8 +65,8 @@ export async function fetchLibrary(params: { q?: string; kind?: string; page?: n
     return (await response.json()) as LibraryPage;
 }
 
-export async function fetchUsage(id: number): Promise<string[]> {
-    const response = await fetch(`/admin/media-library/${id}`, { headers: HEADERS(), credentials: 'same-origin' });
+export async function fetchUsage(key: string): Promise<string[]> {
+    const response = await fetch(`/admin/media-library/${key}`, { headers: HEADERS(), credentials: 'same-origin' });
     if (!response.ok) return [];
 
     return ((await response.json()) as { used: string[] }).used;

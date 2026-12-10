@@ -40,7 +40,7 @@ export default function Dashboard({
                         {t('in unpaid invoices. Pay now to avoid service interruption.')}
                     </p>
                     {invoices[0] && (
-                        <ButtonLink href={`/client/invoices/${invoices[0].id}`} size="sm">
+                        <ButtonLink href={`/client/invoices/${invoices[0].uuid}`} size="sm">
                             {t('Pay invoice')}
                         </ButtonLink>
                     )}

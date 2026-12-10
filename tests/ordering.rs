@@ -95,13 +95,19 @@ async fn clients_cannot_open_other_clients_services(app: Application) -> laravel
     .await?
     .expect("service id");
 
-    app.get(format!("/client/services/{service_id}"))
-        .acting_as(&stranger)
-        .await
-        .assert_not_found();
+    app.get(format!(
+        "/client/services/{}",
+        app::support::keys::service_key(service_id).await?
+    ))
+    .acting_as(&stranger)
+    .await
+    .assert_not_found();
 
     let page = app
-        .get(format!("/client/services/{service_id}"))
+        .get(format!(
+            "/client/services/{}",
+            app::support::keys::service_key(service_id).await?
+        ))
         .acting_as(&owner)
         .await;
     page.assert_ok();

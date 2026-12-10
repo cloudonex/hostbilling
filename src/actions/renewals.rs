@@ -48,7 +48,7 @@ pub async fn generate_invoices() -> laravel::Result<usize> {
     let horizon = laravel::time::today().plus(settings.invoice_generate_days.days());
 
     let services = db::query!(
-        "SELECT s.id, s.user_id, s.billing_cycle, s.recurring_amount, s.next_due_date, s.domain, p.name AS product_name
+        "SELECT s.id, s.uuid, s.user_id, s.billing_cycle, s.recurring_amount, s.next_due_date, s.domain, p.name AS product_name
          FROM services s JOIN products p ON p.id = s.product_id
          WHERE s.status IN ('active', 'suspended') AND s.next_due_date <= {horizon} AND s.recurring_amount > 0
            AND s.cancel_requested_at IS NULL AND s.billing_cycle <> 'onetime'
@@ -62,7 +62,7 @@ pub async fn generate_invoices() -> laravel::Result<usize> {
     .await?;
 
     let domains = db::query!(
-        "SELECT d.id, d.user_id, d.name, d.billing_cycle, d.recurring_amount, d.next_due_date
+        "SELECT d.id, d.uuid, d.user_id, d.name, d.billing_cycle, d.recurring_amount, d.next_due_date
          FROM domains d
          WHERE d.status = 'active' AND d.auto_renew AND d.next_due_date <= {horizon} AND d.recurring_amount > 0
            AND NOT EXISTS (

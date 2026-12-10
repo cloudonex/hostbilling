@@ -2,6 +2,7 @@ use laravel::auth::Authenticated;
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::json;
@@ -9,8 +10,8 @@ use serde_json::json;
 use super::dashboard::InvoiceRow;
 use crate::actions::invoices;
 use crate::models::User;
-use crate::support::i18n;
 use crate::support::settings;
+use crate::support::{i18n, keys};
 
 #[derive(Serialize, db::FromRow)]
 pub struct PaymentRow {
@@ -24,7 +25,7 @@ pub struct PaymentRow {
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let user_id = user.id as i64;
     let invoices = db::query!(
-        "SELECT id, number, status, issue_date, due_date, total, amount_paid FROM invoices
+        "SELECT id, uuid, number, status, issue_date, due_date, total, amount_paid FROM invoices
          WHERE user_id = {user_id} ORDER BY issue_date DESC, id DESC"
     )
     .select_as::<InvoiceRow>()
@@ -33,7 +34,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     Ok(inertia::render("Client/Invoices/Index", props! { invoices }))
 }
 
-pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Page> {
+pub async fn show(Authenticated(user): Authenticated<User>, Params(key): Params<Uuid>) -> laravel::Result<Page> {
+    let id = keys::invoice(key).await?;
     let invoice = invoices::find(id)
         .await?
         .filter(|invoice| invoice.user_id == user.id as i64)
@@ -61,7 +63,7 @@ pub async fn invoice_props(invoice: invoices::Invoice, user: &User) -> laravel::
         "tax_name": settings.tax_name,
     });
     let client = json!({
-        "name": user.name, "email": user.email, "company": user.company, "address1": user.address1,
+        "uuid": user.uuid, "name": user.name, "email": user.email, "company": user.company, "address1": user.address1,
         "address2": user.address2, "city": user.city, "state": user.state, "postcode": user.postcode,
         "country": user.country, "credit": user.credit,
     });
@@ -81,8 +83,9 @@ pub async fn invoice_props(invoice: invoices::Invoice, user: &User) -> laravel::
 
 pub async fn apply_credit(
     Authenticated(user): Authenticated<User>,
-    Params(id): Params<i64>,
+    Params(key): Params<Uuid>,
 ) -> laravel::Result<Redirect> {
+    let id = keys::invoice(key).await?;
     let invoice = invoices::find(id)
         .await?
         .filter(|invoice| invoice.user_id == user.id as i64)
@@ -94,5 +97,5 @@ pub async fn apply_credit(
         inertia::flash("success", i18n::t("Account credit applied."))?;
     }
 
-    Ok(Redirect::to(format!("/client/invoices/{id}")))
+    Ok(Redirect::to(format!("/client/invoices/{key}")))
 }

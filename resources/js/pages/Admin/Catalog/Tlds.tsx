@@ -55,7 +55,7 @@ export default function Tlds({ tlds }: { tlds: Tld[] }) {
                                         size="sm"
                                         onClick={() =>
                                             confirm(t('Remove :tld?', { tld: tld.tld })) &&
-                                            router.delete(`/admin/tlds/${tld.id}`)
+                                            router.delete(`/admin/tlds/${tld.uuid}`)
                                         }
                                     >
                                         {t('Delete')}

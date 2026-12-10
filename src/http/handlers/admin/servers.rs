@@ -1,11 +1,12 @@
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use serde::Serialize;
 
 use crate::models::Server;
 use crate::services::modules;
-use crate::support::i18n;
+use crate::support::{i18n, keys};
 
 #[derive(Serialize, db::FromRow)]
 pub struct ServerOption {
@@ -16,7 +17,7 @@ pub struct ServerOption {
 }
 
 pub async fn options() -> laravel::Result<Vec<ServerOption>> {
-    db::query!("SELECT id, name, module, hostname FROM servers WHERE active ORDER BY name")
+    db::query!("SELECT id, uuid, name, module, hostname FROM servers WHERE active ORDER BY name")
         .select_as()
         .await
 }
@@ -72,7 +73,8 @@ pub async fn store(Valid(form): Valid<ServerForm>) -> laravel::Result<Redirect> 
     Ok(Redirect::to("/admin/servers"))
 }
 
-pub async fn update(Params(id): Params<i64>, Valid(form): Valid<ServerForm>) -> laravel::Result<Redirect> {
+pub async fn update(Params(key): Params<Uuid>, Valid(form): Valid<ServerForm>) -> laravel::Result<Redirect> {
+    let id = keys::server(key).await?;
     let secret = form.secret.as_deref().map(laravel::crypt::encrypt_string).transpose()?;
     let nameservers = clean_nameservers(&form.nameservers)?;
 
@@ -89,13 +91,15 @@ pub async fn update(Params(id): Params<i64>, Valid(form): Valid<ServerForm>) -> 
     Ok(Redirect::to("/admin/servers"))
 }
 
-pub async fn destroy(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn destroy(Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
+    let id = keys::server(key).await?;
     db::query!("DELETE FROM servers WHERE id = {id}").delete().await?;
 
     Ok(Redirect::to("/admin/servers"))
 }
 
-pub async fn test(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn test(Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
+    let id = keys::server(key).await?;
     let server = Server::find(id).await?.or_abort(404)?;
 
     match modules::test_connection(&server).await {

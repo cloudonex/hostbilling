@@ -315,12 +315,15 @@ async fn visitors_see_content_in_their_language(app: Application) -> laravel::Re
         .scalar()
         .await?
         .expect("product");
-    app.get(format!("/admin/products/{id}/edit"))
-        .acting_as(&admin)
-        .await
-        .assert_inertia()
-        .equals("product.name", "Starter")
-        .equals("product.translations.es.name", "Inicial");
+    app.get(format!(
+        "/admin/products/{}/edit",
+        app::support::keys::product_key(id).await?
+    ))
+    .acting_as(&admin)
+    .await
+    .assert_inertia()
+    .equals("product.name", "Starter")
+    .equals("product.translations.es.name", "Inicial");
 
     Ok(())
 }

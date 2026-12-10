@@ -31,6 +31,7 @@ import { groupUrl, type Group } from '@/types';
 
 type Row = {
     id: number;
+    uuid: string;
     group_id: number;
     group_name: string;
     kind: string;
@@ -95,7 +96,7 @@ export default function Products({
                                                 size="sm"
                                                 onClick={() =>
                                                     confirm(t('Delete this group?')) &&
-                                                    router.delete(`/admin/groups/${group.id}`)
+                                                    router.delete(`/admin/groups/${group.uuid}`)
                                                 }
                                             >
                                                 {t('Delete')}
@@ -123,7 +124,7 @@ export default function Products({
                                             <tr key={product.id} className="hover:bg-slate-50">
                                                 <Td>
                                                     <Link
-                                                        href={`/admin/products/${product.id}/edit`}
+                                                        href={`/admin/products/${product.uuid}/edit`}
                                                         className="font-semibold hover:text-brand-700"
                                                     >
                                                         {product.name}
@@ -146,7 +147,7 @@ export default function Products({
                                                         size="sm"
                                                         onClick={() =>
                                                             confirm(t('Delete :name?', { name: product.name })) &&
-                                                            router.delete(`/admin/products/${product.id}`)
+                                                            router.delete(`/admin/products/${product.uuid}`)
                                                         }
                                                     >
                                                         {t('Delete')}
@@ -214,7 +215,7 @@ function GroupForm({
             description: data.description || null,
             translations: draftsToPayload(data.translations, fields),
         }));
-        if (group) form.put(`/admin/groups/${group.id}`, { onSuccess: onDone });
+        if (group) form.put(`/admin/groups/${group.uuid}`, { onSuccess: onDone });
         else form.post('/admin/groups', { onSuccess: onDone });
     }
 

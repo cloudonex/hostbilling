@@ -1,8 +1,10 @@
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use serde_json::json;
 
 use super::media::{self, MediaFilters, PER_PAGE};
 use crate::actions::media as files;
+use crate::support::keys;
 
 /// The library as JSON for the file picker in the page editor and product form.
 pub async fn index(Query(filters): Query<MediaFilters>) -> laravel::Result<Json<serde_json::Value>> {
@@ -17,7 +19,8 @@ pub async fn index(Query(filters): Query<MediaFilters>) -> laravel::Result<Json<
 }
 
 /// Where a file is still used, shown before deleting it.
-pub async fn show(Params(id): Params<i64>) -> laravel::Result<Json<serde_json::Value>> {
+pub async fn show(Params(key): Params<Uuid>) -> laravel::Result<Json<serde_json::Value>> {
+    let id = keys::media(key).await?;
     let file = files::find(id).await?.or_abort(404)?;
     let used = files::usage(&file).await?;
 

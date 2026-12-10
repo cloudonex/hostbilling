@@ -23,7 +23,9 @@ import { useT } from '@/lib/i18n';
 
 type Affiliate = {
     id: number;
+    uuid: string;
     user_id: number;
+    user_uuid: string;
     client: string;
     email: string;
     code: string;
@@ -40,6 +42,7 @@ type Referral = {
     id: number;
     affiliate: string;
     order_id: number | null;
+    order_uuid: string | null;
     order_number: string | null;
     referred: string | null;
     amount: number;
@@ -83,7 +86,7 @@ export default function Affiliates({ affiliates, referrals }: { affiliates: Affi
                                     <tr key={affiliate.id}>
                                         <Td>
                                             <Link
-                                                href={`/admin/clients/${affiliate.user_id}`}
+                                                href={`/admin/clients/${affiliate.user_uuid}`}
                                                 className="font-semibold hover:text-brand-700"
                                             >
                                                 {affiliate.client}
@@ -150,7 +153,7 @@ export default function Affiliates({ affiliates, referrals }: { affiliates: Affi
                                         <Td>
                                             {referral.order_id ? (
                                                 <Link
-                                                    href={`/admin/orders/${referral.order_id}`}
+                                                    href={`/admin/orders/${referral.order_uuid}`}
                                                     className="hover:text-brand-700"
                                                 >
                                                     {referral.order_number}
@@ -213,7 +216,7 @@ function AffiliateForm({ affiliate, onDone }: { affiliate: Affiliate; onDone: ()
                 : null,
             active: data.active,
         }));
-        form.put(`/admin/affiliates/${affiliate.id}`, { onSuccess: onDone });
+        form.put(`/admin/affiliates/${affiliate.uuid}`, { onSuccess: onDone });
     }
 
     return (
@@ -258,7 +261,7 @@ function PayoutForm({ affiliate, onDone }: { affiliate: Affiliate; onDone: () =>
     function submit(event: FormEvent) {
         event.preventDefault();
         form.transform((data) => ({ ...data, amount: toCents(data.amount), reference: data.reference || null }));
-        form.post(`/admin/affiliates/${affiliate.id}/payouts`, { onSuccess: onDone });
+        form.post(`/admin/affiliates/${affiliate.uuid}/payouts`, { onSuccess: onDone });
     }
 
     return (

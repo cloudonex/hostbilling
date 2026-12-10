@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n';
 
 type PageRow = {
     id: number;
+    uuid: string;
     slug: string;
     title: string;
     published: boolean;
@@ -55,7 +56,7 @@ export default function Index({ pages, reserved }: { pages: PageRow[]; reserved:
                                     <tr key={page.id} className="hover:bg-slate-50/60">
                                         <Td>
                                             <Link
-                                                href={`/admin/pages/${page.id}/edit`}
+                                                href={`/admin/pages/${page.uuid}/edit`}
                                                 className="font-semibold hover:text-brand-700"
                                             >
                                                 {page.title}
@@ -87,7 +88,11 @@ export default function Index({ pages, reserved }: { pages: PageRow[]; reserved:
                                             <StatusBadge status={page.published ? 'published' : 'draft'} />
                                         </Td>
                                         <Td className="text-end whitespace-nowrap">
-                                            <ButtonLink href={`/admin/pages/${page.id}/edit`} variant="ghost" size="sm">
+                                            <ButtonLink
+                                                href={`/admin/pages/${page.uuid}/edit`}
+                                                variant="ghost"
+                                                size="sm"
+                                            >
                                                 {t('Edit')}
                                             </ButtonLink>
                                             {!page.is_home && (
@@ -98,7 +103,7 @@ export default function Index({ pages, reserved }: { pages: PageRow[]; reserved:
                                                             t('Delete ":title"? This can\'t be undone.', {
                                                                 title: page.title,
                                                             }),
-                                                        ) && router.delete(`/admin/pages/${page.id}`)
+                                                        ) && router.delete(`/admin/pages/${page.uuid}`)
                                                     }
                                                     className="h-8 rounded-lg px-3 text-xs font-semibold text-ink-500 hover:bg-rose-50 hover:text-rose-700"
                                                 >

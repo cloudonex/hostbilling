@@ -9,6 +9,7 @@ import type { Meta } from '@/types';
 
 type Row = {
     id: number;
+    uuid: string;
     number: string;
     subject: string;
     client: string | null;
@@ -53,7 +54,7 @@ export default function Index({ quotes, meta }: { quotes: Row[]; meta: Meta }) {
                                 <tr key={quote.id} className="hover:bg-slate-50">
                                     <Td>
                                         <Link
-                                            href={`/admin/quotes/${quote.id}`}
+                                            href={`/admin/quotes/${quote.uuid}`}
                                             className="font-semibold hover:text-brand-700"
                                         >
                                             {quote.number}

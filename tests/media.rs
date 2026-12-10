@@ -121,7 +121,10 @@ async fn paid_customers_download_private_files_and_no_one_else(app: Application)
     .insert_returning_id()
     .await?
     .expect("service id");
-    let download = format!("/client/services/{service_id}/download");
+    let download = format!(
+        "/client/services/{}/download",
+        app::support::keys::service_key(service_id).await?
+    );
 
     app.get(&download).acting_as(&owner).await.assert_not_found();
 
@@ -140,11 +143,14 @@ async fn paid_customers_download_private_files_and_no_one_else(app: Application)
 
     app.get(&download).acting_as(&stranger).await.assert_not_found();
 
-    app.get(format!("/client/services/{service_id}"))
-        .acting_as(&owner)
-        .await
-        .assert_inertia()
-        .equals("access.download", json!(download));
+    app.get(format!(
+        "/client/services/{}",
+        app::support::keys::service_key(service_id).await?
+    ))
+    .acting_as(&owner)
+    .await
+    .assert_inertia()
+    .equals("access.download", json!(download));
 
     Ok(())
 }
@@ -172,24 +178,33 @@ async fn files_in_use_need_confirmation_before_deleting(app: Application) -> lar
         .await?;
 
     let usage = app
-        .get(format!("/admin/media-library/{media_id}"))
+        .get(format!(
+            "/admin/media-library/{}",
+            app::support::keys::media_key(media_id).await?
+        ))
         .acting_as(&admin)
         .await
         .json();
     assert_eq!(usage["used"], json!(["download for SiteShield Security"]));
 
-    app.delete(format!("/admin/media/{media_id}"))
-        .acting_as(&admin)
-        .from("/admin/media")
-        .await
-        .assert_redirect_to("/admin/media");
+    app.delete(format!(
+        "/admin/media/{}",
+        app::support::keys::media_key(media_id).await?
+    ))
+    .acting_as(&admin)
+    .from("/admin/media")
+    .await
+    .assert_redirect_to("/admin/media");
     disk.assert_exists(&path).await;
 
-    app.delete(format!("/admin/media/{media_id}?force=true"))
-        .acting_as(&admin)
-        .from("/admin/media")
-        .await
-        .assert_redirect_to("/admin/media");
+    app.delete(format!(
+        "/admin/media/{}?force=true",
+        app::support::keys::media_key(media_id).await?
+    ))
+    .acting_as(&admin)
+    .from("/admin/media")
+    .await
+    .assert_redirect_to("/admin/media");
     disk.assert_missing(&path).await;
     app.assert_database_count("media", 0).await;
     let detached: Option<Option<i64>> = db::query!("SELECT download_media_id FROM products WHERE slug = 'siteshield'")

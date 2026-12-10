@@ -9,10 +9,12 @@ import type { Meta } from '@/types';
 
 type Row = {
     id: number;
+    uuid: string;
     product: string;
     kind: string;
     client: string;
     user_id: number;
+    user_uuid: string;
     domain: string | null;
     status: string;
     billing_cycle: string;
@@ -53,7 +55,7 @@ export default function Index({ services, meta }: { services: Row[]; meta: Meta 
                                 <tr key={service.id} className="hover:bg-slate-50">
                                     <Td>
                                         <Link
-                                            href={`/admin/services/${service.id}`}
+                                            href={`/admin/services/${service.uuid}`}
                                             className="font-semibold hover:text-brand-700"
                                         >
                                             {service.product}
@@ -62,7 +64,7 @@ export default function Index({ services, meta }: { services: Row[]; meta: Meta 
                                     </Td>
                                     <Td>
                                         <Link
-                                            href={`/admin/clients/${service.user_id}`}
+                                            href={`/admin/clients/${service.user_uuid}`}
                                             className="hover:text-brand-700"
                                         >
                                             {service.client}

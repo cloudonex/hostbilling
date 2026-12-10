@@ -13,6 +13,7 @@ type Entry = {
     actor_name: string;
     actor_email: string;
     client_id: number | null;
+    client_uuid: string | null;
     client_name: string | null;
     action: string;
     description: string;
@@ -67,7 +68,7 @@ export default function AuditLog({ entries, meta }: { entries: Entry[]; meta: Me
                                             <p className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">
                                                 {entry.client_id ? (
                                                     <Link
-                                                        href={`/admin/clients/${entry.client_id}`}
+                                                        href={`/admin/clients/${entry.client_uuid}`}
                                                         className="hover:underline"
                                                     >
                                                         {t('as :client', { client: entry.client_name })}

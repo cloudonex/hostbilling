@@ -218,6 +218,7 @@ async fn notify(placed: &Placed, settings: &settings::Settings) -> laravel::Resu
         .scalar()
         .await?
         .unwrap_or_default();
+    let order_key = crate::support::keys::order_key(placed.order_id).await?;
     let number: String = db::query!("SELECT number FROM orders WHERE id = {placed.order_id}")
         .scalar()
         .await?
@@ -243,7 +244,7 @@ async fn notify(placed: &Placed, settings: &settings::Settings) -> laravel::Resu
                 .line(i18n::t("Your order will be processed as soon as the invoice is paid."))
                 .action(
                     i18n::t("Pay invoice"),
-                    mail::url(&format!("/client/invoices/{}", invoice.id)),
+                    mail::url(&format!("/client/invoices/{}", invoice.uuid)),
                 )
         }
     });
@@ -258,7 +259,7 @@ async fn notify(placed: &Placed, settings: &settings::Settings) -> laravel::Resu
             .detail(i18n::t("Total"), mail::money(invoice.total, &settings.currency_symbol))
             .action(
                 i18n::t("Review order"),
-                mail::url(&format!("/admin/orders/{}", placed.order_id)),
+                mail::url(&format!("/admin/orders/{order_key}")),
             )
     });
 

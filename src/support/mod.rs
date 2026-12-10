@@ -5,6 +5,7 @@ pub mod catalog;
 pub mod content;
 pub mod cycle;
 pub mod i18n;
+pub mod keys;
 pub mod markdown;
 pub mod menus;
 pub mod numbers;

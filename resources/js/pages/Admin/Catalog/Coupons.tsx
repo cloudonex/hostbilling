@@ -21,6 +21,7 @@ import { useT } from '@/lib/i18n';
 
 type Coupon = {
     id: number;
+    uuid: string;
     code: string;
     kind: string;
     value: number;
@@ -104,7 +105,7 @@ export default function Coupons({
                                         size="sm"
                                         onClick={() =>
                                             confirm(t('Delete :name?', { name: coupon.code })) &&
-                                            router.delete(`/admin/coupons/${coupon.id}`)
+                                            router.delete(`/admin/coupons/${coupon.uuid}`)
                                         }
                                     >
                                         {t('Delete')}

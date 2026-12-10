@@ -24,7 +24,7 @@ pub async fn checkout_url(
     let currency = invoice.currency.to_lowercase();
     let name = format!("{company} invoice {}", invoice.number);
     let success = format!("{return_base}/payments/stripe/return?session_id={{CHECKOUT_SESSION_ID}}");
-    let cancel = format!("{return_base}/client/invoices/{}", invoice.id);
+    let cancel = format!("{return_base}/client/invoices/{}", invoice.uuid);
 
     let response = client::post(format!("{API}/checkout/sessions"))
         .basic_auth(secret, "")

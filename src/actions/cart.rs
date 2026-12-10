@@ -118,6 +118,7 @@ pub struct Priced {
 #[derive(Clone, Debug, Serialize, db::FromRow)]
 pub struct Coupon {
     pub id: i64,
+    pub uuid: Uuid,
     pub code: String,
     pub kind: String,
     pub value: i64,

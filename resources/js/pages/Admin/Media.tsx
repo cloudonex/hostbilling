@@ -211,19 +211,19 @@ function Details({ media, onDone }: { media: Media; onDone: () => void }) {
     const form = useForm({ name: media.name, alt: media.alt ?? '' });
 
     useEffect(() => {
-        void fetchUsage(media.id).then(setUsed);
+        void fetchUsage(media.uuid).then(setUsed);
     }, [media.id]);
 
     function save(event: FormEvent) {
         event.preventDefault();
         form.transform((data) => ({ ...data, alt: data.alt || null }));
-        form.put(`/admin/media/${media.id}`, { preserveScroll: true, onSuccess: onDone });
+        form.put(`/admin/media/${media.uuid}`, { preserveScroll: true, onSuccess: onDone });
     }
 
     function destroy() {
         const warning = used?.length ? `\n\n${t('It is still used: :places.', { places: used.join(', ') })}` : '';
         if (!confirm(t('Delete :name? This removes the file for good.', { name: media.name }) + warning)) return;
-        router.delete(`/admin/media/${media.id}${used?.length ? '?force=true' : ''}`, {
+        router.delete(`/admin/media/${media.uuid}${used?.length ? '?force=true' : ''}`, {
             preserveScroll: true,
             onSuccess: onDone,
         });

@@ -10,6 +10,7 @@ import type { Meta } from '@/types';
 type Row = {
     id: number;
     invoice_id: number | null;
+    invoice_uuid: string | null;
     invoice_number: string | null;
     client: string;
     gateway: string;
@@ -51,7 +52,7 @@ export default function Index({ payments, meta }: { payments: Row[]; meta: Meta 
                                     <Td>
                                         {payment.invoice_id ? (
                                             <Link
-                                                href={`/admin/invoices/${payment.invoice_id}`}
+                                                href={`/admin/invoices/${payment.invoice_uuid}`}
                                                 className="font-semibold hover:text-brand-700"
                                             >
                                                 {payment.invoice_number}

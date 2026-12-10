@@ -58,7 +58,7 @@ pub async fn approval_url(
                 "brand_name": company,
                 "user_action": "PAY_NOW",
                 "return_url": format!("{return_base}/payments/paypal/return"),
-                "cancel_url": format!("{return_base}/client/invoices/{}", invoice.id),
+                "cancel_url": format!("{return_base}/client/invoices/{}", invoice.uuid),
             }}},
         }))
         .await?;

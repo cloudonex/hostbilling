@@ -1,6 +1,7 @@
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::Filters;
@@ -9,12 +10,13 @@ use crate::actions::{activity, invoices};
 use crate::jobs::ProvisionService;
 use crate::models::{Domain, Order};
 use crate::services::modules;
-use crate::support::catalog;
 use crate::support::i18n;
+use crate::support::{catalog, keys};
 
 #[derive(Serialize, db::FromRow)]
 struct OrderService {
     id: i64,
+    uuid: Uuid,
     product: String,
     module: String,
     auto_setup: bool,
@@ -40,23 +42,25 @@ pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<Page> {
     Ok(inertia::render("Admin/Orders/Index", props! { orders, meta }))
 }
 
-pub async fn show(Params(id): Params<i64>) -> laravel::Result<Page> {
+pub async fn show(Params(key): Params<Uuid>) -> laravel::Result<Page> {
+    let id = keys::order(key).await?;
     let order = db::query!("SELECT * FROM orders WHERE id = {id}")
         .select_one_as::<Order>()
         .await?
         .or_abort(404)?;
-    let client = db::query!("SELECT id, name, email, company FROM users WHERE id = {order.user_id}")
+    let client = db::query!("SELECT id, uuid, name, email, company FROM users WHERE id = {order.user_id}")
         .select_one()
         .await?
         .or_abort(404)?;
     let client = serde_json::json!({
         "id": client.try_get::<i64>("id")?,
+        "uuid": client.try_get::<Uuid>("uuid")?,
         "name": client.try_get::<String>("name")?,
         "email": client.try_get::<String>("email")?,
         "company": client.try_get::<Option<String>>("company")?,
     });
     let services = db::query!(
-        "SELECT s.id, p.name AS product, p.module, p.auto_setup, s.domain, s.status, s.billing_cycle, s.first_amount,
+        "SELECT s.id, s.uuid, p.name AS product, p.module, p.auto_setup, s.domain, s.status, s.billing_cycle, s.first_amount,
             s.recurring_amount, s.options, COALESCE(s.server_id, p.server_id) AS server_id
          FROM services s JOIN products p ON p.id = s.product_id WHERE s.order_id = {id} ORDER BY s.id"
     )
@@ -78,12 +82,13 @@ pub async fn show(Params(id): Params<i64>) -> laravel::Result<Page> {
 }
 
 /// Accepts a paid order: automated services are provisioned, domains are marked registered, the order goes active.
-pub async fn accept(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn accept(Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
+    let id = keys::order(key).await?;
     let order = db::query!("SELECT * FROM orders WHERE id = {id}")
         .select_one_as::<Order>()
         .await?
         .or_abort(404)?;
-    let services = db::query!("SELECT id, product_id FROM services WHERE order_id = {id} AND status = 'pending'")
+    let services = db::query!("SELECT id, uuid, product_id FROM services WHERE order_id = {id} AND status = 'pending'")
         .select()
         .await?;
     let mut manual = 0;
@@ -133,7 +138,7 @@ pub async fn accept(Params(id): Params<i64>) -> laravel::Result<Redirect> {
         },
     )?;
 
-    Ok(Redirect::to(format!("/admin/orders/{id}")))
+    Ok(Redirect::to(format!("/admin/orders/{key}")))
 }
 
 #[laravel::input]
@@ -143,7 +148,8 @@ pub struct Cancel {
     pub status: String,
 }
 
-pub async fn cancel(Params(id): Params<i64>, Valid(input): Valid<Cancel>) -> laravel::Result<Redirect> {
+pub async fn cancel(Params(key): Params<Uuid>, Valid(input): Valid<Cancel>) -> laravel::Result<Redirect> {
+    let id = keys::order(key).await?;
     let order = db::query!("SELECT * FROM orders WHERE id = {id}")
         .select_one_as::<Order>()
         .await?
@@ -168,5 +174,5 @@ pub async fn cancel(Params(id): Params<i64>, Valid(input): Valid<Cancel>) -> lar
     )
     .await?;
 
-    Ok(Redirect::to(format!("/admin/orders/{id}")))
+    Ok(Redirect::to(format!("/admin/orders/{key}")))
 }

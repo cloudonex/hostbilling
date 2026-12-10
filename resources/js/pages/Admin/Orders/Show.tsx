@@ -10,6 +10,7 @@ import type { Domain, Invoice, ServerOption } from '@/types';
 
 type Order = {
     id: number;
+    uuid: string;
     number: string;
     user_id: number;
     status: string;
@@ -26,6 +27,7 @@ type Order = {
 };
 type OrderService = {
     id: number;
+    uuid: string;
     product: string;
     module: string;
     auto_setup: boolean;
@@ -40,7 +42,7 @@ type OrderService = {
 
 type Props = {
     order: Order;
-    client: { id: number; name: string; email: string; company: string | null };
+    client: { id: number; uuid: string; name: string; email: string; company: string | null };
     services: OrderService[];
     domains: Domain[];
     invoice: Invoice | null;
@@ -80,7 +82,7 @@ export default function Show({ order, client, services, domains, invoice, server
                                 onClick={() =>
                                     confirm(
                                         t('Mark this order as fraud? Pending items and the invoice will be cancelled.'),
-                                    ) && router.post(`/admin/orders/${order.id}/cancellation`, { status: 'fraud' })
+                                    ) && router.post(`/admin/orders/${order.uuid}/cancellation`, { status: 'fraud' })
                                 }
                             >
                                 {t('Fraud')}
@@ -89,13 +91,13 @@ export default function Show({ order, client, services, domains, invoice, server
                                 variant="secondary"
                                 onClick={() =>
                                     confirm(t('Cancel this order?')) &&
-                                    router.post(`/admin/orders/${order.id}/cancellation`, { status: 'cancelled' })
+                                    router.post(`/admin/orders/${order.uuid}/cancellation`, { status: 'cancelled' })
                                 }
                             >
                                 {t('Cancel')}
                             </Button>
                             {pending && (
-                                <Button onClick={() => router.post(`/admin/orders/${order.id}/acceptance`)}>
+                                <Button onClick={() => router.post(`/admin/orders/${order.uuid}/acceptance`)}>
                                     {t('Accept order')}
                                 </Button>
                             )}
@@ -131,7 +133,7 @@ export default function Show({ order, client, services, domains, invoice, server
                                     <tr key={service.id}>
                                         <Td>
                                             <Link
-                                                href={`/admin/services/${service.id}`}
+                                                href={`/admin/services/${service.uuid}`}
                                                 className="font-semibold hover:text-brand-700"
                                             >
                                                 {service.product}
@@ -194,7 +196,7 @@ export default function Show({ order, client, services, domains, invoice, server
                                         <tr key={domain.id}>
                                             <Td>
                                                 <Link
-                                                    href={`/admin/domains/${domain.id}`}
+                                                    href={`/admin/domains/${domain.uuid}`}
                                                     className="font-semibold hover:text-brand-700"
                                                 >
                                                     {domain.name}
@@ -217,7 +219,7 @@ export default function Show({ order, client, services, domains, invoice, server
                     <Card className="p-5 text-sm">
                         <p className="text-xs font-semibold tracking-wide text-ink-500 uppercase">{t('Client')}</p>
                         <Link
-                            href={`/admin/clients/${client.id}`}
+                            href={`/admin/clients/${client.uuid}`}
                             className="mt-1 block font-semibold hover:text-brand-700"
                         >
                             {client.name}
@@ -262,7 +264,7 @@ export default function Show({ order, client, services, domains, invoice, server
                                 {t('Due :date', { date: formatDate(invoice.due_date) })}
                             </p>
                             <ButtonLink
-                                href={`/admin/invoices/${invoice.id}`}
+                                href={`/admin/invoices/${invoice.uuid}`}
                                 variant="secondary"
                                 size="sm"
                                 className="mt-3"
@@ -282,7 +284,7 @@ export default function Show({ order, client, services, domains, invoice, server
             >
                 {activating && (
                     <ActivationForm
-                        serviceId={activating.id}
+                        serviceKey={activating.uuid}
                         servers={servers}
                         serverId={activating.server_id}
                         onDone={() => setActivating(null)}

@@ -1,6 +1,7 @@
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use laravel::validation::invalid;
 use serde::Serialize;
@@ -10,11 +11,13 @@ use crate::actions::activity;
 use crate::http::handlers::cart_items::is_hostname;
 use crate::models::Domain;
 use crate::support::i18n;
-use crate::support::{catalog, cycle};
+use crate::support::{catalog, cycle, keys};
 
 #[derive(Serialize, db::FromRow)]
 struct DomainRow {
     id: i64,
+    uuid: Uuid,
+    user_uuid: Uuid,
     name: String,
     client: String,
     user_id: i64,
@@ -33,7 +36,7 @@ pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<Page> {
     let (limit, offset) = (Filters::PER_PAGE, filters.offset());
 
     let domains = db::query!(
-        "SELECT d.id, d.name, u.name AS client, d.user_id, d.kind, d.registrar, d.status, d.expiry_date, d.next_due_date,
+        "SELECT d.id, d.uuid, d.name, u.name AS client, d.user_id, u.uuid AS user_uuid, d.kind, d.registrar, d.status, d.expiry_date, d.next_due_date,
             d.billing_cycle, d.recurring_amount
          FROM domains d JOIN users u ON u.id = d.user_id
          WHERE ({search}::text IS NULL OR d.name ILIKE {search} OR u.name ILIKE {search})
@@ -57,12 +60,15 @@ pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<Page> {
 
 #[laravel::query]
 pub struct NewDomainQuery {
-    pub client: Option<i64>,
+    pub client: Option<Uuid>,
 }
 
 pub async fn create(Query(query): Query<NewDomainQuery>) -> laravel::Result<Page> {
     let clients = super::clients_options().await?;
-    let client_id = query.client;
+    let client_id = match query.client {
+        Some(key) => Some(keys::client(key).await?),
+        None => None,
+    };
 
     Ok(inertia::render(
         "Admin/Domains/Form",
@@ -117,10 +123,13 @@ pub async fn store(Valid(form): Valid<DomainForm>) -> laravel::Result<Redirect> 
     )
     .await?;
 
-    Ok(Redirect::to(format!("/admin/domains/{id}")))
+    let key = keys::domain_key(id).await?;
+
+    Ok(Redirect::to(format!("/admin/domains/{key}")))
 }
 
-pub async fn show(Params(id): Params<i64>) -> laravel::Result<Page> {
+pub async fn show(Params(key): Params<Uuid>) -> laravel::Result<Page> {
+    let id = keys::domain(key).await?;
     let domain = Domain::find(id).await?.or_abort(404)?;
     let clients = super::clients_options().await?;
     let client_id = Some(domain.user_id);
@@ -135,7 +144,8 @@ pub async fn show(Params(id): Params<i64>) -> laravel::Result<Page> {
     ))
 }
 
-pub async fn update(Params(id): Params<i64>, Valid(form): Valid<DomainForm>) -> laravel::Result<Redirect> {
+pub async fn update(Params(key): Params<Uuid>, Valid(form): Valid<DomainForm>) -> laravel::Result<Redirect> {
+    let id = keys::domain(key).await?;
     Domain::find(id).await?.or_abort(404)?;
     let (name, tld, nameservers) = validated(&form)?;
 
@@ -152,7 +162,7 @@ pub async fn update(Params(id): Params<i64>, Valid(form): Valid<DomainForm>) -> 
 
     inertia::flash("success", i18n::t("Domain saved."))?;
 
-    Ok(Redirect::to(format!("/admin/domains/{id}")))
+    Ok(Redirect::to(format!("/admin/domains/{key}")))
 }
 
 fn validated(form: &DomainForm) -> laravel::Result<(String, String, serde_json::Value)> {

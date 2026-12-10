@@ -26,7 +26,7 @@ export function ServicesTable({ services, base }: { services: ServiceRow[]; base
                     <tr key={service.id} className="hover:bg-slate-50">
                         <Td>
                             <Link
-                                href={`${base}/services/${service.id}`}
+                                href={`${base}/services/${service.uuid}`}
                                 className="font-semibold text-ink-900 hover:text-brand-700"
                             >
                                 {service.product}
@@ -69,7 +69,7 @@ export function InvoicesTable({ invoices, base }: { invoices: InvoiceRow[]; base
                     <tr key={invoice.id} className="hover:bg-slate-50">
                         <Td>
                             <Link
-                                href={`${base}/invoices/${invoice.id}`}
+                                href={`${base}/invoices/${invoice.uuid}`}
                                 className="font-semibold text-ink-900 hover:text-brand-700"
                             >
                                 {invoice.number}
@@ -112,7 +112,7 @@ export function DomainsTable({ domains, base }: { domains: DomainRow[]; base: st
                     <tr key={domain.id} className="hover:bg-slate-50">
                         <Td>
                             <Link
-                                href={`${base}/domains/${domain.id}`}
+                                href={`${base}/domains/${domain.uuid}`}
                                 className="font-semibold text-ink-900 hover:text-brand-700"
                             >
                                 {domain.name}

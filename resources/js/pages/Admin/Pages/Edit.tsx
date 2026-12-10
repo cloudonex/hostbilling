@@ -20,6 +20,7 @@ import type { SharedProps } from '@/types';
 
 type EditablePage = {
     id: number;
+    uuid: string;
     slug: string;
     title: string;
     seo_title: string | null;
@@ -99,7 +100,7 @@ function Editor({ page, context, reserved, content_languages }: Props) {
                 if (Object.keys(errors).some((key) => key !== 'blocks')) setTab('page');
             },
         };
-        if (page) form.put(`/admin/pages/${page.id}`, options);
+        if (page) form.put(`/admin/pages/${page.uuid}`, options);
         else form.post('/admin/pages', options);
     }
 
@@ -760,7 +761,7 @@ function PageSettings({
                         type="button"
                         onClick={() => {
                             if (window.confirm(t('Delete ":title"? This can\'t be undone.', { title: page.title }))) {
-                                router.delete(`/admin/pages/${page.id}`);
+                                router.delete(`/admin/pages/${page.uuid}`);
                             }
                         }}
                         className="text-sm font-semibold text-rose-600 hover:text-rose-700"

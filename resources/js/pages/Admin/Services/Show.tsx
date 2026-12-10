@@ -32,7 +32,7 @@ type Props = {
         delivery: string;
         download_url: string | null;
     };
-    client: { id: number; name: string; email: string };
+    client: { id: number; uuid: string; name: string; email: string };
     invoices: InvoiceRow[];
     password: string | null;
     license_key: string | null;
@@ -87,7 +87,7 @@ function ShowPage({
             license_key: data.license_key || null,
             quantity: Number(data.quantity) || 1,
         }));
-        form.put(`/admin/services/${service.id}`, { preserveScroll: true });
+        form.put(`/admin/services/${service.uuid}`, { preserveScroll: true });
     }
 
     const command = (action: string, question?: string) => {
@@ -97,7 +97,7 @@ function ShowPage({
                 ? (prompt(t('Suspension reason (shown to the client):'), t('Overdue on payment')) ?? undefined)
                 : undefined;
         router.post(
-            `/admin/services/${service.id}/commands`,
+            `/admin/services/${service.uuid}/commands`,
             { action, reason: reason ?? null },
             { preserveScroll: true },
         );
@@ -118,7 +118,7 @@ function ShowPage({
                 description={
                     <>
                         {service.domain ?? t('Service #:id', { id: service.id })} ·{' '}
-                        <Link href={`/admin/clients/${client.id}`} className="font-medium text-brand-600">
+                        <Link href={`/admin/clients/${client.uuid}`} className="font-medium text-brand-600">
                             {client.name}
                         </Link>
                     </>
@@ -380,7 +380,7 @@ function ShowPage({
 
             <Modal open={activating} onClose={() => setActivating(false)} title={t('Activate service')} wide>
                 <ActivationForm
-                    serviceId={service.id}
+                    serviceKey={service.uuid}
                     servers={servers}
                     serverId={service.server_id}
                     hosting={hosting}

@@ -20,6 +20,7 @@ import type { ModuleInfo } from '@/types';
 
 type Server = {
     id: number;
+    uuid: string;
     name: string;
     module: string;
     hostname: string;
@@ -103,7 +104,7 @@ export default function Servers({
                                     <Button
                                         variant="secondary"
                                         size="sm"
-                                        onClick={() => router.post(`/admin/servers/${server.id}/test`)}
+                                        onClick={() => router.post(`/admin/servers/${server.uuid}/test`)}
                                     >
                                         {t('Test connection')}
                                     </Button>
@@ -115,7 +116,7 @@ export default function Servers({
                                         size="sm"
                                         onClick={() =>
                                             confirm(t('Delete :name?', { name: server.name })) &&
-                                            router.delete(`/admin/servers/${server.id}`)
+                                            router.delete(`/admin/servers/${server.uuid}`)
                                         }
                                     >
                                         {t('Delete')}
@@ -181,7 +182,7 @@ function ServerForm({ server, modules, onDone }: { server: Server | null; module
             port: data.port ? Number(data.port) : null,
             max_accounts: data.max_accounts ? Number(data.max_accounts) : null,
         }));
-        if (server) form.put(`/admin/servers/${server.id}`, { onSuccess: onDone });
+        if (server) form.put(`/admin/servers/${server.uuid}`, { onSuccess: onDone });
         else form.post('/admin/servers', { onSuccess: onDone });
     }
 

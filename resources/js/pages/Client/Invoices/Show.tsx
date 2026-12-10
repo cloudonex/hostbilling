@@ -70,7 +70,7 @@ export default function Show({ invoice, items, payments, balance, company, clien
                                 <div className="space-y-2 p-5">
                                     {gateways.stripe && (
                                         <a
-                                            href={`/client/invoices/${invoice.id}/pay/stripe`}
+                                            href={`/client/invoices/${invoice.uuid}/pay/stripe`}
                                             className="flex h-11 items-center justify-center rounded-lg bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700"
                                         >
                                             {t('Pay with card')}
@@ -78,7 +78,7 @@ export default function Show({ invoice, items, payments, balance, company, clien
                                     )}
                                     {gateways.paypal && (
                                         <a
-                                            href={`/client/invoices/${invoice.id}/pay/paypal`}
+                                            href={`/client/invoices/${invoice.uuid}/pay/paypal`}
                                             className="flex h-11 items-center justify-center rounded-lg bg-[#ffc439] text-sm font-bold text-[#003087] hover:brightness-95"
                                         >
                                             {t('Pay with PayPal')}
@@ -88,7 +88,7 @@ export default function Show({ invoice, items, payments, balance, company, clien
                                         <Button
                                             variant="secondary"
                                             className="w-full"
-                                            onClick={() => router.post(`/client/invoices/${invoice.id}/credit`)}
+                                            onClick={() => router.post(`/client/invoices/${invoice.uuid}/credit`)}
                                         >
                                             {t('Apply :amount credit', {
                                                 amount: money(Math.min(client.credit, balance)),

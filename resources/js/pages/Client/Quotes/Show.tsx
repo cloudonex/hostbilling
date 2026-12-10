@@ -19,7 +19,7 @@ export default function Show({
 }) {
     const t = useT();
     const respond = (decision: 'accept' | 'decline') =>
-        router.post(`/client/quotes/${quote.id}/response`, { decision });
+        router.post(`/client/quotes/${quote.uuid}/response`, { decision });
 
     return (
         <ClientLayout>
@@ -39,7 +39,7 @@ export default function Show({
                 )}
                 {quote.invoice_id && (
                     <div className="flex justify-end">
-                        <ButtonLink href={`/client/invoices/${quote.invoice_id}`}>{t('View invoice')}</ButtonLink>
+                        <ButtonLink href={`/client/invoices/${quote.invoice_uuid}`}>{t('View invoice')}</ButtonLink>
                     </div>
                 )}
             </div>

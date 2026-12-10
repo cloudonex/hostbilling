@@ -1,6 +1,7 @@
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use laravel::validation::invalid;
@@ -9,11 +10,13 @@ use serde::Serialize;
 use super::Filters;
 use crate::actions::invoices::{self, NewItem};
 use crate::models::User;
-use crate::support::i18n;
+use crate::support::{i18n, keys};
 
 #[derive(Serialize, db::FromRow)]
 struct InvoiceRow {
     id: i64,
+    uuid: Uuid,
+    user_uuid: Uuid,
     number: String,
     client: String,
     user_id: i64,
@@ -27,6 +30,7 @@ struct InvoiceRow {
 #[derive(Serialize, db::FromRow)]
 struct PaymentRow {
     id: i64,
+    invoice_uuid: Option<Uuid>,
     invoice_id: Option<i64>,
     invoice_number: Option<String>,
     client: String,
@@ -43,7 +47,7 @@ pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<Page> {
     let (limit, offset) = (Filters::PER_PAGE, filters.offset());
 
     let invoices = db::query!(
-        "SELECT i.id, i.number, u.name AS client, i.user_id, CASE WHEN i.status = 'unpaid' AND i.due_date < CURRENT_DATE
+        "SELECT i.id, i.uuid, i.number, u.name AS client, i.user_id, u.uuid AS user_uuid, CASE WHEN i.status = 'unpaid' AND i.due_date < CURRENT_DATE
                 THEN 'overdue' ELSE i.status END AS status, i.issue_date, i.due_date, i.total, i.amount_paid
          FROM invoices i JOIN users u ON u.id = i.user_id
          WHERE ({search}::text IS NULL OR i.number ILIKE {search} OR u.name ILIKE {search})
@@ -67,12 +71,15 @@ pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<Page> {
 
 #[laravel::query]
 pub struct NewInvoiceQuery {
-    pub client: Option<i64>,
+    pub client: Option<Uuid>,
 }
 
 pub async fn create(Query(query): Query<NewInvoiceQuery>) -> laravel::Result<Page> {
     let clients = super::clients_options().await?;
-    let client_id = query.client;
+    let client_id = match query.client {
+        Some(key) => Some(keys::client(key).await?),
+        None => None,
+    };
 
     Ok(inertia::render("Admin/Invoices/Create", props! { clients, client_id }))
 }
@@ -118,10 +125,13 @@ pub async fn store(Valid(form): Valid<NewInvoice>) -> laravel::Result<Redirect> 
         invoices::notify_created(&invoice).await?;
     }
 
-    Ok(Redirect::to(format!("/admin/invoices/{}", invoice.id)))
+    let key = keys::invoice_key(invoice.id).await?;
+
+    Ok(Redirect::to(format!("/admin/invoices/{key}")))
 }
 
-pub async fn show(Params(id): Params<i64>) -> laravel::Result<Page> {
+pub async fn show(Params(key): Params<Uuid>) -> laravel::Result<Page> {
+    let id = keys::invoice(key).await?;
     let invoice = invoices::find(id).await?.or_abort(404)?;
     let user = User::find(invoice.user_id as u64).await?.or_abort(404)?;
     let props = crate::http::handlers::client::invoices::invoice_props(invoice, &user).await?;
@@ -139,7 +149,8 @@ pub struct UpdateInvoice {
     pub notes: Option<String>,
 }
 
-pub async fn update(Params(id): Params<i64>, Valid(form): Valid<UpdateInvoice>) -> laravel::Result<Redirect> {
+pub async fn update(Params(key): Params<Uuid>, Valid(form): Valid<UpdateInvoice>) -> laravel::Result<Redirect> {
+    let id = keys::invoice(key).await?;
     let invoice = invoices::find(id).await?.or_abort(404)?;
 
     if form.status == "paid" && invoice.status != "paid" {
@@ -155,7 +166,7 @@ pub async fn update(Params(id): Params<i64>, Valid(form): Valid<UpdateInvoice>) 
 
     inertia::flash("success", i18n::t("Invoice saved."))?;
 
-    Ok(Redirect::to(format!("/admin/invoices/{id}")))
+    Ok(Redirect::to(format!("/admin/invoices/{key}")))
 }
 
 #[laravel::input]
@@ -173,7 +184,8 @@ pub struct ManualPayment {
     pub notes: Option<String>,
 }
 
-pub async fn add_payment(Params(id): Params<i64>, Valid(form): Valid<ManualPayment>) -> laravel::Result<Redirect> {
+pub async fn add_payment(Params(key): Params<Uuid>, Valid(form): Valid<ManualPayment>) -> laravel::Result<Redirect> {
+    let id = keys::invoice(key).await?;
     let invoice = invoices::find(id).await?.or_abort(404)?;
 
     if invoice.status == "cancelled" {
@@ -203,10 +215,11 @@ pub async fn add_payment(Params(id): Params<i64>, Valid(form): Valid<ManualPayme
         },
     )?;
 
-    Ok(Redirect::to(format!("/admin/invoices/{id}")))
+    Ok(Redirect::to(format!("/admin/invoices/{key}")))
 }
 
-pub async fn remind(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn remind(Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
+    let id = keys::invoice(key).await?;
     let invoice = invoices::find(id).await?.or_abort(404)?;
 
     invoices::notify_created(&invoice).await?;
@@ -215,7 +228,7 @@ pub async fn remind(Params(id): Params<i64>) -> laravel::Result<Redirect> {
         .await?;
     inertia::flash("success", i18n::t("Invoice emailed to the client."))?;
 
-    Ok(Redirect::to(format!("/admin/invoices/{id}")))
+    Ok(Redirect::to(format!("/admin/invoices/{key}")))
 }
 
 pub async fn payments(Query(filters): Query<Filters>) -> laravel::Result<Page> {
@@ -223,7 +236,7 @@ pub async fn payments(Query(filters): Query<Filters>) -> laravel::Result<Page> {
     let (limit, offset) = (Filters::PER_PAGE, filters.offset());
 
     let payments = db::query!(
-        "SELECT p.id, p.invoice_id, i.number AS invoice_number, u.name AS client, p.gateway, p.reference, p.amount, p.fee, p.created_at
+        "SELECT p.id, p.invoice_id, i.uuid AS invoice_uuid, i.number AS invoice_number, u.name AS client, p.gateway, p.reference, p.amount, p.fee, p.created_at
          FROM payments p JOIN users u ON u.id = p.user_id LEFT JOIN invoices i ON i.id = p.invoice_id
          WHERE ({search}::text IS NULL OR p.reference ILIKE {search} OR u.name ILIKE {search} OR i.number ILIKE {search})
          ORDER BY p.id DESC LIMIT {limit} OFFSET {offset}"

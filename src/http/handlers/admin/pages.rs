@@ -1,19 +1,21 @@
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::Value;
 
 use super::catalog::slugify;
-use crate::support::blocks;
 use crate::support::content;
 use crate::support::i18n;
+use crate::support::{blocks, keys};
 
 #[derive(Serialize, db::FromRow)]
 struct PageRow {
     id: i64,
+    uuid: Uuid,
     slug: String,
     title: String,
     published: bool,
@@ -27,6 +29,7 @@ struct PageRow {
 #[derive(Serialize, db::FromRow)]
 struct EditablePage {
     id: i64,
+    uuid: Uuid,
     slug: String,
     title: String,
     seo_title: Option<String>,
@@ -44,7 +47,7 @@ struct EditablePage {
 
 pub async fn index() -> laravel::Result<Page> {
     let pages = db::query!(
-        "SELECT id, slug, title, published, is_home, show_in_header, show_in_footer,
+        "SELECT id, uuid, slug, title, published, is_home, show_in_header, show_in_footer,
             jsonb_array_length(blocks)::int AS blocks, updated_at
          FROM pages ORDER BY is_home DESC, sort, title"
     )
@@ -59,9 +62,10 @@ pub async fn create() -> laravel::Result<Page> {
     editor(None).await
 }
 
-pub async fn edit(Params(id): Params<i64>) -> laravel::Result<Page> {
+pub async fn edit(Params(key): Params<Uuid>) -> laravel::Result<Page> {
+    let id = keys::page(key).await?;
     let page = db::query!(
-        "SELECT id, slug, title, seo_title, meta_description, published, is_home, show_in_header, show_in_footer, sort, blocks,
+        "SELECT id, uuid, slug, title, seo_title, meta_description, published, is_home, show_in_header, show_in_footer, sort, blocks,
             translations
          FROM pages WHERE id = {id}"
     )
@@ -130,10 +134,13 @@ pub async fn store(Valid(form): Valid<PageForm>) -> laravel::Result<Redirect> {
 
     inertia::flash("success", i18n::t("Page created."))?;
 
-    Ok(Redirect::to(format!("/admin/pages/{}/edit", id.expect("page id"))))
+    let key = keys::page_key(id.expect("page id")).await?;
+
+    Ok(Redirect::to(format!("/admin/pages/{key}/edit")))
 }
 
-pub async fn update(Params(id): Params<i64>, Valid(form): Valid<PageForm>) -> laravel::Result<Redirect> {
+pub async fn update(Params(key): Params<Uuid>, Valid(form): Valid<PageForm>) -> laravel::Result<Redirect> {
+    let id = keys::page(key).await?;
     let (slug, blocks) = prepare(&form, Some(id)).await?;
     let saved = content::saved("pages", id).await?;
     let translations = content::clean(&form.translations, &saved, content::PAGE)?;
@@ -163,7 +170,8 @@ pub async fn update(Params(id): Params<i64>, Valid(form): Valid<PageForm>) -> la
     Ok(Redirect::back())
 }
 
-pub async fn destroy(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn destroy(Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
+    let id = keys::page(key).await?;
     db::query!("DELETE FROM pages WHERE id = {id}").delete().await?;
     inertia::flash("success", i18n::t("Page deleted."))?;
 

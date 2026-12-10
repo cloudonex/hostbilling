@@ -1,4 +1,5 @@
 use laravel::db;
+use laravel::str::Uuid;
 
 use crate::support::content::Version;
 use crate::support::i18n::{self, tk};
@@ -7,6 +8,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Serialize, db::FromRow)]
 pub struct Group {
     pub id: i64,
+    pub uuid: Uuid,
     pub name: String,
     pub slug: String,
     pub headline: Option<String>,
@@ -125,6 +127,7 @@ impl CustomField {
 #[derive(Clone, Debug, Serialize, db::FromRow)]
 pub struct Product {
     pub id: i64,
+    pub uuid: Uuid,
     pub group_id: i64,
     pub kind: String,
     pub name: String,
@@ -249,6 +252,7 @@ pub struct ProductOption {
 #[derive(Clone, Debug, Serialize, db::FromRow)]
 pub struct Tld {
     pub id: i64,
+    pub uuid: Uuid,
     pub tld: String,
     pub register_price: i64,
     pub transfer_price: i64,
@@ -387,7 +391,7 @@ pub async fn cards(filter_group: Option<i64>) -> laravel::Result<Vec<Card>> {
 /// The storefront's groups, in the visitor's language.
 pub async fn visible_groups() -> laravel::Result<Vec<Group>> {
     let mut groups: Vec<Group> = db::query!(
-        "SELECT id, name, slug, headline, description, sort, hidden, storefront, translations
+        "SELECT id, uuid, name, slug, headline, description, sort, hidden, storefront, translations
          FROM product_groups WHERE NOT hidden ORDER BY sort, id"
     )
     .select_as()

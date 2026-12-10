@@ -2,12 +2,13 @@ use laravel::db;
 use laravel::http::UploadedFile;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::actions::media::{self, Media};
 use crate::models::User;
-use crate::support::i18n;
+use crate::support::{i18n, keys};
 
 #[laravel::query]
 pub struct MediaFilters {
@@ -36,7 +37,7 @@ pub async fn search(filters: &MediaFilters) -> laravel::Result<(Vec<Media>, i64)
     let offset = (filters.page - 1) * PER_PAGE;
 
     let items = db::query!(
-        "SELECT id, path, url, name, mime, size, disk, private, alt, created_at FROM media
+        "SELECT id, uuid, path, url, name, mime, size, disk, private, alt, created_at FROM media
          WHERE ({search}::text IS NULL OR name ILIKE {search} OR alt ILIKE {search})
            AND ({kind}::text IS NULL
              OR ({kind} = 'images' AND NOT private AND mime LIKE 'image/%')
@@ -107,7 +108,8 @@ pub struct UpdateMedia {
     pub alt: Option<String>,
 }
 
-pub async fn update(Params(id): Params<i64>, Valid(form): Valid<UpdateMedia>) -> laravel::Result<Redirect> {
+pub async fn update(Params(key): Params<Uuid>, Valid(form): Valid<UpdateMedia>) -> laravel::Result<Redirect> {
+    let id = keys::media(key).await?;
     media::find(id).await?.or_abort(404)?;
 
     db::query!("UPDATE media SET name = {form.name}, alt = {form.alt} WHERE id = {id}")
@@ -125,7 +127,8 @@ pub struct DeleteMedia {
     pub force: bool,
 }
 
-pub async fn destroy(Params(id): Params<i64>, Query(form): Query<DeleteMedia>) -> laravel::Result<Redirect> {
+pub async fn destroy(Params(key): Params<Uuid>, Query(form): Query<DeleteMedia>) -> laravel::Result<Redirect> {
+    let id = keys::media(key).await?;
     let file = media::find(id).await?.or_abort(404)?;
     let used = media::usage(&file).await?;
 

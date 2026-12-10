@@ -2,6 +2,7 @@ use laravel::auth::Authenticated;
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use serde_json::json;
 
 use super::dashboard::{self, InvoiceRow};
@@ -9,7 +10,7 @@ use crate::actions::activity;
 use crate::models::{Server, Service, User};
 use crate::services::aeflow;
 use crate::support::i18n;
-use crate::support::{catalog, cycle};
+use crate::support::{catalog, cycle, keys};
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let services = dashboard::services(user.id as i64, None).await?;
@@ -17,7 +18,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     Ok(inertia::render("Client/Services/Index", props! { services }))
 }
 
-pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Page> {
+pub async fn show(Authenticated(user): Authenticated<User>, Params(key): Params<Uuid>) -> laravel::Result<Page> {
+    let id = keys::service(key).await?;
     let service = Service::find_for_user(id, user.id as i64).await?.or_abort(404)?;
     let mut product = catalog::product(service.product_id).await?.or_abort(404)?;
     product.localize();
@@ -26,7 +28,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<i
         None => None,
     };
     let invoices = db::query!(
-        "SELECT DISTINCT i.id, i.number, i.status, i.issue_date, i.due_date, i.total, i.amount_paid
+        "SELECT DISTINCT i.id, i.uuid, i.number, i.status, i.issue_date, i.due_date, i.total, i.amount_paid
          FROM invoices i JOIN invoice_items ii ON ii.invoice_id = i.id
          WHERE ii.related_kind IN ('service', 'setup') AND ii.related_id = {id} AND i.user_id = {service.user_id}
          ORDER BY i.issue_date DESC"
@@ -45,7 +47,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<i
         if !hosting {
             return json!({
                 "license_keys": service.plain_license_key().map(|keys| keys.lines().map(str::to_owned).collect::<Vec<_>>()).unwrap_or_default(),
-                "download": product.has_download().then(|| format!("/client/services/{}/download", service.id)),
+                "download": product.has_download().then(|| format!("/client/services/{}/download", service.uuid)),
                 "instructions": crate::support::markdown::to_html_option(product.delivery_note.as_deref()),
                 "details": service.access_details,
             });
@@ -82,9 +84,10 @@ pub struct Cancellation {
 
 pub async fn cancel(
     Authenticated(user): Authenticated<User>,
-    Params(id): Params<i64>,
+    Params(key): Params<Uuid>,
     Valid(input): Valid<Cancellation>,
 ) -> laravel::Result<Redirect> {
+    let id = keys::service(key).await?;
     let service = Service::find_for_user(id, user.id as i64).await?.or_abort(404)?;
 
     db::query!(
@@ -106,7 +109,7 @@ pub async fn cancel(
         i18n::t("Cancellation requested. The service stays active until the end of the paid term."),
     )?;
 
-    Ok(Redirect::to(format!("/client/services/{id}")))
+    Ok(Redirect::to(format!("/client/services/{key}")))
 }
 
 /// The Aeflow application behind a service, as the client sees it: building, live or paused, and the link its

@@ -1,12 +1,14 @@
 use laravel::auth::Authenticated;
 use laravel::prelude::*;
+use laravel::str::Uuid;
 
 use crate::actions::{activity, media};
 use crate::models::{Service, User};
-use crate::support::catalog;
+use crate::support::{catalog, keys};
 
 /// Hands a customer with an active service the product's file, keeping its location out of the page.
-pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Response> {
+pub async fn show(Authenticated(user): Authenticated<User>, Params(key): Params<Uuid>) -> laravel::Result<Response> {
+    let id = keys::service(key).await?;
     let service = Service::find_for_user(id, user.id as i64).await?.or_abort(404)?;
     if service.status != "active" {
         laravel::abort!(404);

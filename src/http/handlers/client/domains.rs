@@ -2,17 +2,18 @@ use laravel::auth::Authenticated;
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::validation::invalid;
 
 use super::dashboard::DomainRow;
 use crate::http::handlers::cart_items::is_hostname;
 use crate::models::{Domain, User};
-use crate::support::i18n;
+use crate::support::{i18n, keys};
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let user_id = user.id as i64;
     let domains = db::query!(
-        "SELECT id, name, status, kind, expiry_date, next_due_date, auto_renew, recurring_amount, billing_cycle FROM domains
+        "SELECT id, uuid, name, status, kind, expiry_date, next_due_date, auto_renew, recurring_amount, billing_cycle FROM domains
          WHERE user_id = {user_id} ORDER BY status = 'active' DESC, name"
     )
     .select_as::<DomainRow>()
@@ -21,7 +22,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     Ok(inertia::render("Client/Domains/Index", props! { domains }))
 }
 
-pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Page> {
+pub async fn show(Authenticated(user): Authenticated<User>, Params(key): Params<Uuid>) -> laravel::Result<Page> {
+    let id = keys::domain(key).await?;
     let domain = Domain::find_for_user(id, user.id as i64).await?.or_abort(404)?;
     let epp_code = (domain.status == "active")
         .then(|| {
@@ -46,9 +48,10 @@ pub struct UpdateDomain {
 
 pub async fn update(
     Authenticated(user): Authenticated<User>,
-    Params(id): Params<i64>,
+    Params(key): Params<Uuid>,
     Valid(input): Valid<UpdateDomain>,
 ) -> laravel::Result<Redirect> {
+    let id = keys::domain(key).await?;
     let domain = Domain::find_for_user(id, user.id as i64).await?.or_abort(404)?;
     let nameservers: Vec<String> = input
         .nameservers
@@ -77,5 +80,5 @@ pub async fn update(
         i18n::t("Domain settings saved. Registrar changes may take a few hours to apply."),
     )?;
 
-    Ok(Redirect::to(format!("/client/domains/{id}")))
+    Ok(Redirect::to(format!("/client/domains/{key}")))
 }

@@ -40,9 +40,9 @@ async fn staff_changes_are_recorded_with_what_they_were_about(app: Application) 
 
     app.get("/admin/clients").acting_as(&admin).await.assert_ok();
     // Refused by validation: nothing changed, nothing recorded.
-    app.put(format!("/admin/clients/{}", client.id))
+    app.put(format!("/admin/clients/{}", client.uuid))
         .acting_as(&admin)
-        .from(&format!("/admin/clients/{}/edit", client.id))
+        .from(&format!("/admin/clients/{}/edit", client.uuid))
         .form([
             ("name", ""),
             ("email", "not-an-email"),
@@ -53,7 +53,7 @@ async fn staff_changes_are_recorded_with_what_they_were_about(app: Application) 
         .assert_redirect_back_with_errors(&["name"]);
     assert_eq!(logged().await?, vec![]);
 
-    app.put(format!("/admin/clients/{}", client.id))
+    app.put(format!("/admin/clients/{}", client.uuid))
         .acting_as(&admin)
         .json(client_profile("Ada Lovelace", "ada@example.org"))
         .await
@@ -76,7 +76,7 @@ async fn work_done_as_a_client_is_recorded_against_the_admin(app: Application) -
     let client = User::factory().create().await?;
 
     let started = app
-        .post(format!("/admin/clients/{}/impersonation", client.id))
+        .post(format!("/admin/clients/{}/impersonation", client.uuid))
         .acting_as(&admin)
         .await;
     app.put("/client/account")
@@ -158,11 +158,14 @@ async fn service_commands_say_what_ran(app: Application) -> laravel::Result<()> 
     .await?
     .expect("service");
 
-    app.post(format!("/admin/services/{id}/commands"))
-        .acting_as(&admin)
-        .json(json!({ "action": "suspend", "reason": "Abuse report" }))
-        .await
-        .assert_redirect();
+    app.post(format!(
+        "/admin/services/{}/commands",
+        app::support::keys::service_key(id).await?
+    ))
+    .acting_as(&admin)
+    .json(json!({ "action": "suspend", "reason": "Abuse report" }))
+    .await
+    .assert_redirect();
 
     let entries = logged().await?;
     let command = entries.last().expect("an entry");

@@ -28,10 +28,11 @@ struct GroupOption {
 pub async fn edit() -> laravel::Result<Page> {
     let header = menus::items("header").await?;
     let footer = menus::items("footer").await?;
-    let pages = db::query!("SELECT id, title, slug, published, is_home FROM pages ORDER BY is_home DESC, sort, title")
-        .select_as::<PageOption>()
-        .await?;
-    let groups = db::query!("SELECT id, name, slug, storefront, hidden FROM product_groups ORDER BY sort, id")
+    let pages =
+        db::query!("SELECT id, uuid, title, slug, published, is_home FROM pages ORDER BY is_home DESC, sort, title")
+            .select_as::<PageOption>()
+            .await?;
+    let groups = db::query!("SELECT id, uuid, name, slug, storefront, hidden FROM product_groups ORDER BY sort, id")
         .select_as::<GroupOption>()
         .await?;
     let languages = content::language_options().await?;

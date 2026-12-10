@@ -1,6 +1,7 @@
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use laravel::validation::invalid;
 use serde::Serialize;
@@ -9,13 +10,14 @@ use crate::actions::cart::Coupon;
 use crate::actions::{activity, licenses};
 use crate::services::modules;
 use crate::support::catalog::{self, Choice, Group, Product};
-use crate::support::content;
 use crate::support::cycle;
 use crate::support::i18n;
+use crate::support::{content, keys};
 
 #[derive(Serialize, db::FromRow)]
 struct ProductRow {
     id: i64,
+    uuid: Uuid,
     group_id: i64,
     group_name: String,
     kind: String,
@@ -31,12 +33,12 @@ struct ProductRow {
 
 pub async fn products() -> laravel::Result<Page> {
     let groups = db::query!(
-        "SELECT id, name, slug, headline, description, sort, hidden, storefront, translations FROM product_groups ORDER BY sort, id"
+        "SELECT id, uuid, name, slug, headline, description, sort, hidden, storefront, translations FROM product_groups ORDER BY sort, id"
     )
     .select_as::<Group>()
     .await?;
     let products = db::query!(
-        "SELECT p.id, p.group_id, g.name AS group_name, p.kind, p.name, p.slug, p.module, p.hidden, p.sort,
+        "SELECT p.id, p.uuid, p.group_id, g.name AS group_name, p.kind, p.name, p.slug, p.module, p.hidden, p.sort,
             (SELECT COUNT(*) FROM services s WHERE s.product_id = p.id AND s.status = 'active') AS active_services,
             (SELECT MIN(price / CASE cycle WHEN 'monthly' THEN 1 WHEN 'quarterly' THEN 3 WHEN 'semiannually' THEN 6
                 WHEN 'annually' THEN 12 WHEN 'biennially' THEN 24 WHEN 'triennially' THEN 36
@@ -91,7 +93,8 @@ pub async fn store_group(Valid(form): Valid<GroupForm>) -> laravel::Result<Redir
     Ok(Redirect::to("/admin/products"))
 }
 
-pub async fn update_group(Params(id): Params<i64>, Valid(form): Valid<GroupForm>) -> laravel::Result<Redirect> {
+pub async fn update_group(Params(key): Params<Uuid>, Valid(form): Valid<GroupForm>) -> laravel::Result<Redirect> {
+    let id = keys::group(key).await?;
     let slug = slugify(&form.slug);
     let saved = content::saved("product_groups", id).await?;
     let translations = content::clean(&form.translations, &saved, content::GROUP)?;
@@ -109,7 +112,8 @@ pub async fn update_group(Params(id): Params<i64>, Valid(form): Valid<GroupForm>
     Ok(Redirect::to("/admin/products"))
 }
 
-pub async fn destroy_group(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn destroy_group(Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
+    let id = keys::group(key).await?;
     let in_use: i64 = db::query!("SELECT COUNT(*) FROM products WHERE group_id = {id}")
         .scalar()
         .await?
@@ -130,7 +134,8 @@ pub async fn create_product() -> laravel::Result<Page> {
     product_form(None).await
 }
 
-pub async fn edit_product(Params(id): Params<i64>) -> laravel::Result<Page> {
+pub async fn edit_product(Params(key): Params<Uuid>) -> laravel::Result<Page> {
+    let id = keys::product(key).await?;
     let product = catalog::product(id).await?.or_abort(404)?;
 
     product_form(Some(product)).await
@@ -138,7 +143,7 @@ pub async fn edit_product(Params(id): Params<i64>) -> laravel::Result<Page> {
 
 async fn product_form(product: Option<Product>) -> laravel::Result<Page> {
     let groups = db::query!(
-        "SELECT id, name, slug, headline, description, sort, hidden, storefront, translations FROM product_groups ORDER BY sort, id"
+        "SELECT id, uuid, name, slug, headline, description, sort, hidden, storefront, translations FROM product_groups ORDER BY sort, id"
     )
     .select_as::<Group>()
     .await?;
@@ -393,11 +398,13 @@ pub async fn store_product(Valid(form): Valid<ProductForm>) -> laravel::Result<R
 
     add_license_keys(id, &form).await?;
     inertia::flash("success", i18n::t("Product created."))?;
+    let key = keys::product_key(id).await?;
 
-    Ok(Redirect::to(format!("/admin/products/{id}/edit")))
+    Ok(Redirect::to(format!("/admin/products/{key}/edit")))
 }
 
-pub async fn update_product(Params(id): Params<i64>, Valid(form): Valid<ProductForm>) -> laravel::Result<Redirect> {
+pub async fn update_product(Params(key): Params<Uuid>, Valid(form): Valid<ProductForm>) -> laravel::Result<Redirect> {
+    let id = keys::product(key).await?;
     form.check()?;
     form.check_download().await?;
     let fields = serde_json::to_value(form.custom_fields())?;
@@ -436,10 +443,11 @@ pub async fn update_product(Params(id): Params<i64>, Valid(form): Valid<ProductF
     add_license_keys(id, &form).await?;
     inertia::flash("success", i18n::t("Product saved."))?;
 
-    Ok(Redirect::to(format!("/admin/products/{id}/edit")))
+    Ok(Redirect::to(format!("/admin/products/{key}/edit")))
 }
 
-pub async fn destroy_product(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn destroy_product(Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
+    let id = keys::product(key).await?;
     let in_use: i64 = db::query!("SELECT COUNT(*) FROM services WHERE product_id = {id}")
         .scalar()
         .await?
@@ -595,7 +603,8 @@ pub async fn store_tld(Valid(form): Valid<TldForm>) -> laravel::Result<Redirect>
     Ok(Redirect::to("/admin/tlds"))
 }
 
-pub async fn destroy_tld(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn destroy_tld(Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
+    let id = keys::tld(key).await?;
     db::query!("DELETE FROM tlds WHERE id = {id}").delete().await?;
 
     Ok(Redirect::to("/admin/tlds"))
@@ -605,7 +614,7 @@ pub async fn coupons() -> laravel::Result<Page> {
     let coupons = db::query!("SELECT * FROM coupons ORDER BY id DESC")
         .select_as::<Coupon>()
         .await?;
-    let products = db::query!("SELECT id, name FROM products ORDER BY name")
+    let products = db::query!("SELECT id, uuid, name FROM products ORDER BY name")
         .select()
         .await?
         .into_iter()
@@ -679,7 +688,8 @@ pub async fn save_coupon(Valid(form): Valid<CouponForm>) -> laravel::Result<Redi
     Ok(Redirect::to("/admin/coupons"))
 }
 
-pub async fn destroy_coupon(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn destroy_coupon(Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
+    let id = keys::coupon(key).await?;
     db::query!("DELETE FROM coupons WHERE id = {id}").delete().await?;
 
     Ok(Redirect::to("/admin/coupons"))

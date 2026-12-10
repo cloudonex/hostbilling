@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n';
 
 export type ClientProfile = {
     id: number;
+    uuid: string;
     name: string;
     email: string;
     role: string;
@@ -46,7 +47,7 @@ export default function Form({ client }: { client: ClientProfile | null }) {
     function submit(event: FormEvent) {
         event.preventDefault();
         form.transform((data) => ({ ...data, password: data.password || null }));
-        if (client) form.put(`/admin/clients/${client.id}`);
+        if (client) form.put(`/admin/clients/${client.uuid}`);
         else form.post('/admin/clients');
     }
 
@@ -60,7 +61,7 @@ export default function Form({ client }: { client: ClientProfile | null }) {
         <AdminLayout>
             <Head title={client ? t('Edit :name', { name: client.name }) : t('Add client')} />
             <Link
-                href={client ? `/admin/clients/${client.id}` : '/admin/clients'}
+                href={client ? `/admin/clients/${client.uuid}` : '/admin/clients'}
                 className="text-sm font-medium text-ink-500 hover:text-ink-900"
             >
                 {t('← Back')}

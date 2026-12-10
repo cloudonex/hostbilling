@@ -9,9 +9,11 @@ import type { Meta } from '@/types';
 
 type Row = {
     id: number;
+    uuid: string;
     name: string;
     client: string;
     user_id: number;
+    user_uuid: string;
     kind: string;
     registrar: string;
     status: string;
@@ -61,7 +63,7 @@ export default function Index({ domains, meta }: { domains: Row[]; meta: Meta })
                                     <tr key={domain.id} className="hover:bg-slate-50">
                                         <Td>
                                             <Link
-                                                href={`/admin/domains/${domain.id}`}
+                                                href={`/admin/domains/${domain.uuid}`}
                                                 className="font-semibold hover:text-brand-700"
                                             >
                                                 {domain.name}
@@ -70,7 +72,7 @@ export default function Index({ domains, meta }: { domains: Row[]; meta: Meta })
                                         </Td>
                                         <Td>
                                             <Link
-                                                href={`/admin/clients/${domain.user_id}`}
+                                                href={`/admin/clients/${domain.user_uuid}`}
                                                 className="hover:text-brand-700"
                                             >
                                                 {domain.client}

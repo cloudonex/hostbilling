@@ -38,7 +38,7 @@ export default function Show({
     function submitCredit(event: FormEvent) {
         event.preventDefault();
         credit.transform((data) => ({ ...data, amount: toCents(data.amount) }));
-        credit.post(`/admin/clients/${client.id}/credit`, {
+        credit.post(`/admin/clients/${client.uuid}/credit`, {
             onSuccess: () => {
                 setCrediting(false);
                 credit.reset();
@@ -61,21 +61,23 @@ export default function Show({
                 })}
                 actions={
                     <>
-                        <ButtonLink href={`/admin/clients/${client.id}/edit`} variant="secondary">
+                        <ButtonLink href={`/admin/clients/${client.uuid}/edit`} variant="secondary">
                             {t('Edit')}
                         </ButtonLink>
-                        <ButtonLink href={`/admin/domains/create?client=${client.id}`} variant="secondary">
+                        <ButtonLink href={`/admin/domains/create?client=${client.uuid}`} variant="secondary">
                             {t('Add domain')}
                         </ButtonLink>
                         {client.role !== 'admin' && (
                             <Button
                                 variant="secondary"
-                                onClick={() => router.post(`/admin/clients/${client.id}/impersonation`)}
+                                onClick={() => router.post(`/admin/clients/${client.uuid}/impersonation`)}
                             >
                                 {t('Log in as client')}
                             </Button>
                         )}
-                        <ButtonLink href={`/admin/invoices/create?client=${client.id}`}>{t('New invoice')}</ButtonLink>
+                        <ButtonLink href={`/admin/invoices/create?client=${client.uuid}`}>
+                            {t('New invoice')}
+                        </ButtonLink>
                     </>
                 }
             />

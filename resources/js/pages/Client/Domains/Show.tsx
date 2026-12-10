@@ -22,7 +22,7 @@ export default function Show({ domain, epp_code }: { domain: Domain; epp_code: s
 
     function submit(event: FormEvent) {
         event.preventDefault();
-        form.put(`/client/domains/${domain.id}`, { preserveScroll: true });
+        form.put(`/client/domains/${domain.uuid}`, { preserveScroll: true });
     }
 
     return (

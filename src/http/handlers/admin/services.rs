@@ -2,6 +2,7 @@ use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::session::Session;
+use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use serde::Serialize;
 
@@ -9,12 +10,14 @@ use super::Filters;
 use crate::actions::{licenses, provisioning};
 use crate::http::handlers::client::dashboard::InvoiceRow;
 use crate::models::Service;
-use crate::support::{audit, i18n};
+use crate::support::{audit, i18n, keys};
 use crate::support::{catalog, cycle};
 
 #[derive(Serialize, db::FromRow)]
 struct ServiceRow {
     id: i64,
+    uuid: Uuid,
+    user_uuid: Uuid,
     product: String,
     kind: String,
     client: String,
@@ -33,7 +36,7 @@ pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<Page> {
     let (limit, offset) = (Filters::PER_PAGE, filters.offset());
 
     let services = db::query!(
-        "SELECT s.id, p.name AS product, p.kind, u.name AS client, s.user_id, s.domain, s.status, s.billing_cycle,
+        "SELECT s.id, s.uuid, p.name AS product, p.kind, u.name AS client, s.user_id, u.uuid AS user_uuid, s.domain, s.status, s.billing_cycle,
             s.recurring_amount, s.next_due_date, s.cancel_requested_at IS NOT NULL AS cancel_requested
          FROM services s JOIN products p ON p.id = s.product_id JOIN users u ON u.id = s.user_id
          WHERE ({search}::text IS NULL OR s.domain ILIKE {search} OR u.name ILIKE {search} OR p.name ILIKE {search})
@@ -55,20 +58,22 @@ pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<Page> {
     Ok(inertia::render("Admin/Services/Index", props! { services, meta }))
 }
 
-pub async fn show(Params(id): Params<i64>) -> laravel::Result<Page> {
+pub async fn show(Params(key): Params<Uuid>) -> laravel::Result<Page> {
+    let id = keys::service(key).await?;
     let service = Service::find(id).await?.or_abort(404)?;
     let product = catalog::product(service.product_id).await?.or_abort(404)?;
-    let client = db::query!("SELECT name, email FROM users WHERE id = {service.user_id}")
+    let client = db::query!("SELECT uuid, name, email FROM users WHERE id = {service.user_id}")
         .select_one()
         .await?
         .or_abort(404)?;
     let client = serde_json::json!({
         "id": service.user_id,
+        "uuid": client.try_get::<Uuid>("uuid")?,
         "name": client.try_get::<String>("name")?,
         "email": client.try_get::<String>("email")?,
     });
     let invoices = db::query!(
-        "SELECT DISTINCT i.id, i.number, i.status, i.issue_date, i.due_date, i.total, i.amount_paid
+        "SELECT DISTINCT i.id, i.uuid, i.number, i.status, i.issue_date, i.due_date, i.total, i.amount_paid
          FROM invoices i JOIN invoice_items ii ON ii.invoice_id = i.id
          WHERE ii.related_kind IN ('service', 'setup') AND ii.related_id = {id} ORDER BY i.issue_date DESC"
     )
@@ -133,7 +138,8 @@ async fn save_license_key(id: i64, keys: Option<&str>) -> laravel::Result<()> {
     Ok(())
 }
 
-pub async fn update(Params(id): Params<i64>, Valid(form): Valid<UpdateService>) -> laravel::Result<Redirect> {
+pub async fn update(Params(key): Params<Uuid>, Valid(form): Valid<UpdateService>) -> laravel::Result<Redirect> {
+    let id = keys::service(key).await?;
     Service::find(id).await?.or_abort(404)?;
 
     if !cycle::is_valid(&form.billing_cycle) {
@@ -162,7 +168,7 @@ pub async fn update(Params(id): Params<i64>, Valid(form): Valid<UpdateService>) 
 
     inertia::flash("success", i18n::t("Service saved."))?;
 
-    Ok(Redirect::to(format!("/admin/services/{id}")))
+    Ok(Redirect::to(format!("/admin/services/{key}")))
 }
 
 #[laravel::input]
@@ -184,7 +190,8 @@ pub struct Activation {
 }
 
 /// Manual provisioning: staff set the account up themselves and record (and email) the access details.
-pub async fn activate(Params(id): Params<i64>, Valid(form): Valid<Activation>) -> laravel::Result<Redirect> {
+pub async fn activate(Params(key): Params<Uuid>, Valid(form): Valid<Activation>) -> laravel::Result<Redirect> {
+    let id = keys::service(key).await?;
     Service::find(id).await?.or_abort(404)?;
     save_license_key(id, form.license_key.as_deref()).await?;
 
@@ -223,10 +230,11 @@ pub struct ModuleCommand {
 }
 
 pub async fn command(
-    Params(id): Params<i64>,
+    Params(key): Params<Uuid>,
     session: Session,
     Valid(form): Valid<ModuleCommand>,
 ) -> laravel::Result<Redirect> {
+    let id = keys::service(key).await?;
     let service = Service::find(id).await?.or_abort(404)?;
 
     let result = match form.action.as_str() {
@@ -260,5 +268,5 @@ pub async fn command(
         )?,
     }
 
-    Ok(Redirect::to(format!("/admin/services/{id}")))
+    Ok(Redirect::to(format!("/admin/services/{key}")))
 }

@@ -3,6 +3,7 @@ use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde::Serialize;
@@ -12,11 +13,12 @@ use super::Filters;
 use crate::actions::activity;
 use crate::http::handlers::client::dashboard::{DomainRow, InvoiceRow, ServiceRow};
 use crate::models::User;
-use crate::support::i18n;
+use crate::support::{i18n, keys};
 
 #[derive(Serialize, db::FromRow)]
 struct ClientRow {
     id: i64,
+    uuid: Uuid,
     name: String,
     email: String,
     company: Option<String>,
@@ -42,7 +44,7 @@ pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<Page> {
     let (limit, offset) = (Filters::PER_PAGE, filters.offset());
 
     let clients = db::query!(
-        "SELECT u.id, u.name, u.email, u.company, u.status, u.role, u.credit, u.created_at,
+        "SELECT u.id, u.uuid, u.name, u.email, u.company, u.status, u.role, u.credit, u.created_at,
             (SELECT COUNT(*) FROM services s WHERE s.user_id = u.id AND s.status = 'active') AS services,
             (SELECT COALESCE(SUM(total - amount_paid), 0) FROM invoices i WHERE i.user_id = u.id AND i.status = 'unpaid')::bigint AS unpaid
          FROM users u
@@ -133,20 +135,21 @@ pub async fn store(Valid(form): Valid<ClientForm>) -> laravel::Result<Redirect> 
     })
     .await?;
 
-    Ok(Redirect::to(format!("/admin/clients/{}", user.id)))
+    Ok(Redirect::to(format!("/admin/clients/{}", user.uuid)))
 }
 
-pub async fn show(Params(id): Params<i64>) -> laravel::Result<Page> {
+pub async fn show(Params(key): Params<Uuid>) -> laravel::Result<Page> {
+    let id = keys::client(key).await?;
     let user = User::find(id as u64).await?.or_abort(404)?;
     let services: Vec<ServiceRow> = crate::http::handlers::client::dashboard::services(id, None).await?;
     let domains = db::query!(
-        "SELECT id, name, status, kind, expiry_date, next_due_date, auto_renew, recurring_amount, billing_cycle
+        "SELECT id, uuid, name, status, kind, expiry_date, next_due_date, auto_renew, recurring_amount, billing_cycle
          FROM domains WHERE user_id = {id} ORDER BY name"
     )
     .select_as::<DomainRow>()
     .await?;
     let invoices = db::query!(
-        "SELECT id, number, status, issue_date, due_date, total, amount_paid FROM invoices WHERE user_id = {id} ORDER BY id DESC LIMIT 50"
+        "SELECT id, uuid, number, status, issue_date, due_date, total, amount_paid FROM invoices WHERE user_id = {id} ORDER BY id DESC LIMIT 50"
     )
     .select_as::<InvoiceRow>()
     .await?;
@@ -162,7 +165,8 @@ pub async fn show(Params(id): Params<i64>) -> laravel::Result<Page> {
     ))
 }
 
-pub async fn edit(Params(id): Params<i64>) -> laravel::Result<Page> {
+pub async fn edit(Params(key): Params<Uuid>) -> laravel::Result<Page> {
+    let id = keys::client(key).await?;
     let user = User::find(id as u64).await?.or_abort(404)?;
 
     Ok(inertia::render(
@@ -171,7 +175,8 @@ pub async fn edit(Params(id): Params<i64>) -> laravel::Result<Page> {
     ))
 }
 
-pub async fn update(Params(id): Params<i64>, Valid(form): Valid<ClientForm>) -> laravel::Result<Redirect> {
+pub async fn update(Params(key): Params<Uuid>, Valid(form): Valid<ClientForm>) -> laravel::Result<Redirect> {
+    let id = keys::client(key).await?;
     let mut user = User::find(id as u64).await?.or_abort(404)?;
     let email = form.email.clone();
 
@@ -206,7 +211,7 @@ pub async fn update(Params(id): Params<i64>, Valid(form): Valid<ClientForm>) -> 
 
     inertia::flash("success", i18n::t("Client saved."))?;
 
-    Ok(Redirect::to(format!("/admin/clients/{id}")))
+    Ok(Redirect::to(format!("/admin/clients/{key}")))
 }
 
 #[laravel::input]
@@ -219,7 +224,11 @@ pub struct CreditAdjustment {
     pub description: String,
 }
 
-pub async fn adjust_credit(Params(id): Params<i64>, Valid(form): Valid<CreditAdjustment>) -> laravel::Result<Redirect> {
+pub async fn adjust_credit(
+    Params(key): Params<Uuid>,
+    Valid(form): Valid<CreditAdjustment>,
+) -> laravel::Result<Redirect> {
+    let id = keys::client(key).await?;
     db::query!("UPDATE users SET credit = GREATEST(credit + {form.amount}, 0) WHERE id = {id}")
         .update()
         .await?;
@@ -232,12 +241,12 @@ pub async fn adjust_credit(Params(id): Params<i64>, Valid(form): Valid<CreditAdj
     .await?;
     inertia::flash("success", i18n::t("Credit balance updated."))?;
 
-    Ok(Redirect::to(format!("/admin/clients/{id}")))
+    Ok(Redirect::to(format!("/admin/clients/{key}")))
 }
 
 fn profile(user: &User) -> serde_json::Value {
     json!({
-        "id": user.id, "name": user.name, "email": user.email, "role": user.role, "status": user.status,
+        "id": user.id, "uuid": user.uuid, "name": user.name, "email": user.email, "role": user.role, "status": user.status,
         "company": user.company, "phone": user.phone, "address1": user.address1, "address2": user.address2,
         "city": user.city, "state": user.state, "postcode": user.postcode, "country": user.country,
         "credit": user.credit, "admin_notes": user.admin_notes, "created_at": user.created_at,

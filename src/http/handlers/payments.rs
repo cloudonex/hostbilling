@@ -1,23 +1,25 @@
 use laravel::auth::Authenticated;
 use laravel::inertia::{self, HttpResponse};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 
 use crate::actions::invoices;
 use crate::models::User;
 use crate::services::{paypal, stripe};
-use crate::support::i18n;
 use crate::support::settings;
+use crate::support::{i18n, keys};
 
 /// Sends the client to Stripe or PayPal to pay an invoice's balance.
 pub async fn create(
     Authenticated(user): Authenticated<User>,
-    Params((invoice_id, gateway)): Params<(i64, String)>,
+    Params((key, gateway)): Params<(Uuid, String)>,
 ) -> laravel::Result<HttpResponse> {
+    let invoice_id = keys::invoice(key).await?;
     let invoice = invoices::find(invoice_id)
         .await?
         .filter(|invoice| invoice.user_id == user.id as i64)
         .or_abort(404)?;
-    let back = format!("/client/invoices/{invoice_id}");
+    let back = format!("/client/invoices/{key}");
 
     if invoice.status != "unpaid" || invoice.balance() == 0 {
         return inertia::location(&back);
@@ -73,7 +75,9 @@ pub async fn stripe_return(Query(query): Query<StripeReturn>) -> laravel::Result
     invoices::apply_payment(paid.invoice_id, "stripe", Some(&paid.reference), paid.amount, 0, None).await?;
     inertia::flash("success", i18n::t("Payment received. Thank you!"))?;
 
-    Ok(Redirect::to(format!("/client/invoices/{}", paid.invoice_id)))
+    let key = keys::invoice_key(paid.invoice_id).await?;
+
+    Ok(Redirect::to(format!("/client/invoices/{key}")))
 }
 
 /// Stripe's `checkout.session.completed` webhook. The event is only a hint: the session is re-read from Stripe.
@@ -121,5 +125,7 @@ pub async fn paypal_return(Query(query): Query<PaypalReturn>) -> laravel::Result
     invoices::apply_payment(paid.invoice_id, "paypal", Some(&paid.reference), paid.amount, 0, None).await?;
     inertia::flash("success", i18n::t("Payment received. Thank you!"))?;
 
-    Ok(Redirect::to(format!("/client/invoices/{}", paid.invoice_id)))
+    let key = keys::invoice_key(paid.invoice_id).await?;
+
+    Ok(Redirect::to(format!("/client/invoices/{key}")))
 }

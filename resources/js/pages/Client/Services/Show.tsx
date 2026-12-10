@@ -63,7 +63,7 @@ export default function Show({ service, product, access, invoices, cycle_label, 
 
     function cancel(event: FormEvent) {
         event.preventDefault();
-        form.post(`/client/services/${service.id}/cancellation`, { onSuccess: () => setCancelling(false) });
+        form.post(`/client/services/${service.uuid}/cancellation`, { onSuccess: () => setCancelling(false) });
     }
 
     return (

@@ -3,6 +3,7 @@ use laravel::prelude::*;
 
 use crate::actions::invoices::{self, NewItem};
 use crate::models::User;
+use crate::support::keys;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -20,5 +21,7 @@ pub async fn store(
     let item = NewItem::manual("Add funds to account credit", input.amount).related("addfunds", user_id);
     let invoice = invoices::create(user_id, vec![item], Some(laravel::time::today()), None).await?;
 
-    Ok(Redirect::to(format!("/client/invoices/{}", invoice.id)))
+    let key = keys::invoice_key(invoice.id).await?;
+
+    Ok(Redirect::to(format!("/client/invoices/{key}")))
 }

@@ -69,7 +69,7 @@ impl CmsPage {
 
 pub async fn home() -> laravel::Result<Page> {
     let page = db::query!(
-        "SELECT id, slug, title, seo_title, meta_description, is_home, blocks, translations FROM pages WHERE is_home AND published"
+        "SELECT id, uuid, slug, title, seo_title, meta_description, is_home, blocks, translations FROM pages WHERE is_home AND published"
     )
     .select_one_as::<CmsPage>()
     .await?
@@ -99,7 +99,7 @@ pub async fn page(request: Request) -> laravel::Result<Response> {
     }
 
     let page = db::query!(
-        "SELECT id, slug, title, seo_title, meta_description, is_home, blocks, translations FROM pages WHERE slug = {path} AND published"
+        "SELECT id, uuid, slug, title, seo_title, meta_description, is_home, blocks, translations FROM pages WHERE slug = {path} AND published"
     )
     .select_one_as::<CmsPage>()
     .await?
@@ -140,7 +140,7 @@ pub async fn block_context() -> laravel::Result<Value> {
 
 async fn latest_announcements(limit: i64) -> laravel::Result<Vec<Announcement>> {
     db::query!(
-        "SELECT id, slug, title, body, '' AS excerpt, published_at,
+        "SELECT id, uuid, slug, title, body, '' AS excerpt, published_at,
                 translations
          FROM announcements WHERE published ORDER BY published_at DESC LIMIT {limit}"
     )
@@ -152,7 +152,7 @@ async fn latest_announcements(limit: i64) -> laravel::Result<Vec<Announcement>> 
 /// A product group, at `/hosting/{slug}` for hosting and `/store/{slug}` for everything else.
 pub async fn group(Params(slug): Params<String>, request: Request) -> laravel::Result<Response> {
     let group = db::query!(
-        "SELECT id, name, slug, headline, description, sort, hidden, storefront, translations FROM product_groups WHERE slug = {slug}"
+        "SELECT id, uuid, name, slug, headline, description, sort, hidden, storefront, translations FROM product_groups WHERE slug = {slug}"
     )
     .select_one_as::<catalog::Group>()
     .await?
@@ -179,7 +179,7 @@ pub async fn announcements() -> laravel::Result<Page> {
 
 pub async fn announcement(Params(slug): Params<String>) -> laravel::Result<Page> {
     let announcement = db::query!(
-        "SELECT id, slug, title, body, '' AS excerpt, published_at, translations
+        "SELECT id, uuid, slug, title, body, '' AS excerpt, published_at, translations
          FROM announcements WHERE slug = {slug} AND published"
     )
     .select_one_as::<Announcement>()

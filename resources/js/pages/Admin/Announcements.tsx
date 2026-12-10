@@ -28,6 +28,7 @@ import { useT } from '@/lib/i18n';
 
 type AnnouncementRow = {
     id: number;
+    uuid: string;
     slug: string;
     title: string;
     body: string;
@@ -92,7 +93,7 @@ export default function Announcements({
                                             size="sm"
                                             onClick={() =>
                                                 window.confirm(t('Delete ":title"?', { title: row.title })) &&
-                                                router.delete(`/admin/announcements/${row.id}`)
+                                                router.delete(`/admin/announcements/${row.uuid}`)
                                             }
                                         >
                                             {t('Delete')}
@@ -141,7 +142,7 @@ function AnnouncementForm({
         event.preventDefault();
         const options = { onSuccess: onClose };
         form.transform((data) => ({ ...data, translations: draftsToPayload(data.translations, fields) }));
-        if (announcement) form.put(`/admin/announcements/${announcement.id}`, options);
+        if (announcement) form.put(`/admin/announcements/${announcement.uuid}`, options);
         else form.post('/admin/announcements', options);
     }
 

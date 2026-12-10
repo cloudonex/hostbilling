@@ -54,7 +54,7 @@ export default function Form({
             notes: data.notes || null,
             terms: data.terms || null,
         }));
-        if (quote) form.put(`/admin/quotes/${quote.id}`, { preserveScroll: true });
+        if (quote) form.put(`/admin/quotes/${quote.uuid}`, { preserveScroll: true });
         else form.post('/admin/quotes');
     }
 
@@ -86,7 +86,7 @@ export default function Form({
                                 <Button
                                     variant="ghost"
                                     onClick={() =>
-                                        confirm(t('Delete this quote?')) && router.delete(`/admin/quotes/${quote.id}`)
+                                        confirm(t('Delete this quote?')) && router.delete(`/admin/quotes/${quote.uuid}`)
                                     }
                                 >
                                     {t('Delete')}
@@ -94,16 +94,16 @@ export default function Form({
                             )}
                             <Button
                                 variant="secondary"
-                                onClick={() => router.post(`/admin/quotes/${quote.id}/delivery`)}
+                                onClick={() => router.post(`/admin/quotes/${quote.uuid}/delivery`)}
                             >
                                 {t('Email quote')}
                             </Button>
                             {locked ? (
-                                <ButtonLink href={`/admin/invoices/${quote.invoice_id}`}>
+                                <ButtonLink href={`/admin/invoices/${quote.invoice_uuid}`}>
                                     {t('View invoice')}
                                 </ButtonLink>
                             ) : (
-                                <Button onClick={() => router.post(`/admin/quotes/${quote.id}/invoice`)}>
+                                <Button onClick={() => router.post(`/admin/quotes/${quote.uuid}/invoice`)}>
                                     {t('Convert to invoice')}
                                 </Button>
                             )}

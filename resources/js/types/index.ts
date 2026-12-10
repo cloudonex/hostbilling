@@ -81,6 +81,7 @@ export type ProductOption = {
 
 export type Tld = {
     id: number;
+    uuid: string;
     tld: string;
     register_price: number;
     transfer_price: number;
@@ -94,6 +95,7 @@ export type Tld = {
 
 export type Group = {
     id: number;
+    uuid: string;
     name: string;
     slug: string;
     headline: string | null;
@@ -128,6 +130,7 @@ export type ProductCard = {
 
 export type InvoiceRow = {
     id: number;
+    uuid: string;
     number: string;
     status: string;
     issue_date: string;
@@ -138,6 +141,7 @@ export type InvoiceRow = {
 
 export type ServiceRow = {
     id: number;
+    uuid: string;
     product: string;
     kind: string;
     domain: string | null;
@@ -149,6 +153,7 @@ export type ServiceRow = {
 
 export type DomainRow = {
     id: number;
+    uuid: string;
     name: string;
     status: string;
     kind: string;
@@ -190,6 +195,7 @@ export type NavProps = {
 
 export type Invoice = {
     id: number;
+    uuid: string;
     number: string;
     user_id: number;
     status: string;
@@ -223,6 +229,7 @@ export type PaymentRow = { id: number; gateway: string; reference: string | null
 
 export type Quote = {
     id: number;
+    uuid: string;
     number: string;
     user_id: number | null;
     lead_name: string | null;
@@ -238,6 +245,7 @@ export type Quote = {
     notes: string | null;
     terms: string | null;
     invoice_id: number | null;
+    invoice_uuid: string | null;
     created_at: string;
 };
 
@@ -245,6 +253,7 @@ export type QuoteItem = { description: string; quantity: number; unit_amount: nu
 
 export type Service = {
     id: number;
+    uuid: string;
     user_id: number;
     order_id: number | null;
     product_id: number;
@@ -271,6 +280,7 @@ export type Service = {
 
 export type Domain = {
     id: number;
+    uuid: string;
     user_id: number;
     order_id: number | null;
     service_id: number | null;
@@ -295,6 +305,7 @@ export type Domain = {
 
 export type Media = {
     id: number;
+    uuid: string;
     url: string;
     name: string;
     mime: string | null;

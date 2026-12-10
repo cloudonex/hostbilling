@@ -78,12 +78,12 @@ pub async fn store(
     let refreshed = crate::actions::invoices::find(invoice.id).await?.or_abort(404)?;
 
     if refreshed.status == "paid" || checkout.payment_method == "manual" {
-        return Ok(Redirect::to(format!("/client/invoices/{}?placed=1", invoice.id)));
+        return Ok(Redirect::to(format!("/client/invoices/{}?placed=1", invoice.uuid)));
     }
 
     Ok(Redirect::to(format!(
         "/client/invoices/{}/pay/{}",
-        invoice.id, checkout.payment_method
+        invoice.uuid, checkout.payment_method
     )))
 }
 

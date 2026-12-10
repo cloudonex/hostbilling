@@ -17,7 +17,7 @@ async fn admins_sign_in_as_a_client_and_come_back(app: Application) -> laravel::
     let client = User::factory().create().await?;
 
     let started = app
-        .post(format!("/admin/clients/{}/impersonation", client.id))
+        .post(format!("/admin/clients/{}/impersonation", client.uuid))
         .acting_as(&admin)
         .await;
     started.assert_redirect_to("/client");
@@ -37,7 +37,7 @@ async fn admins_sign_in_as_a_client_and_come_back(app: Application) -> laravel::
     app.get("/admin").with_cookies_from(&started).await.assert_not_found();
 
     let back = app.delete("/impersonation").with_cookies_from(&started).await;
-    back.assert_redirect_to(format!("/admin/clients/{}", client.id));
+    back.assert_redirect_to(format!("/admin/clients/{}", client.uuid));
     app.get("/admin")
         .with_cookies_from(&back)
         .await
@@ -55,11 +55,11 @@ async fn logging_out_as_the_client_returns_to_the_admin(app: Application) -> lar
     let client = User::factory().create().await?;
 
     let started = app
-        .post(format!("/admin/clients/{}/impersonation", client.id))
+        .post(format!("/admin/clients/{}/impersonation", client.uuid))
         .acting_as(&admin)
         .await;
     let back = app.post("/logout").with_cookies_from(&started).await;
-    back.assert_redirect_to(format!("/admin/clients/{}", client.id));
+    back.assert_redirect_to(format!("/admin/clients/{}", client.uuid));
     app.get("/admin").with_cookies_from(&back).await.assert_ok();
 
     Ok(())
@@ -72,11 +72,11 @@ async fn only_admins_sign_in_as_clients_and_never_as_admins(app: Application) ->
     let client = User::factory().create().await?;
     let someone = User::factory().create().await?;
 
-    app.post(format!("/admin/clients/{}/impersonation", other_admin.id))
+    app.post(format!("/admin/clients/{}/impersonation", other_admin.uuid))
         .acting_as(&admin)
         .await
         .assert_forbidden();
-    app.post(format!("/admin/clients/{}/impersonation", client.id))
+    app.post(format!("/admin/clients/{}/impersonation", client.uuid))
         .acting_as(&someone)
         .await
         .assert_not_found();

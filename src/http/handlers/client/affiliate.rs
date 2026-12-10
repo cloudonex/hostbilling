@@ -31,10 +31,11 @@ pub struct Referral {
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let settings = settings::get().await?;
     let user_id = user.id as i64;
-    let affiliate =
-        db::query!("SELECT id, code, visits, balance, withdrawn, active FROM affiliates WHERE user_id = {user_id}")
-            .select_one_as::<Affiliate>()
-            .await?;
+    let affiliate = db::query!(
+        "SELECT id, uuid, code, visits, balance, withdrawn, active FROM affiliates WHERE user_id = {user_id}"
+    )
+    .select_one_as::<Affiliate>()
+    .await?;
     let referrals = match &affiliate {
         Some(affiliate) => {
             db::query!(
@@ -89,7 +90,7 @@ pub async fn withdraw(Authenticated(user): Authenticated<User>) -> laravel::Resu
     let user_id = user.id as i64;
 
     let moved = db::transaction(async |_| {
-        let row = db::query!("SELECT id, balance FROM affiliates WHERE user_id = {user_id} FOR UPDATE")
+        let row = db::query!("SELECT id, uuid, balance FROM affiliates WHERE user_id = {user_id} FOR UPDATE")
             .select_one()
             .await?
             .or_abort(404)?;

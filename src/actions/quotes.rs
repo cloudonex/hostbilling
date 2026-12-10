@@ -1,4 +1,5 @@
 use laravel::db;
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde::Serialize;
@@ -8,6 +9,8 @@ use crate::actions::invoices::{self, Invoice, NewItem};
 #[derive(Clone, Debug, Serialize, db::FromRow)]
 pub struct Quote {
     pub id: i64,
+    pub uuid: Uuid,
+    pub invoice_uuid: Option<Uuid>,
     pub number: String,
     pub user_id: Option<i64>,
     pub lead_name: Option<String>,
@@ -35,7 +38,11 @@ pub struct QuoteItem {
 }
 
 pub async fn find(id: i64) -> laravel::Result<Option<Quote>> {
-    db::query!("SELECT * FROM quotes WHERE id = {id}").select_one_as().await
+    db::query!(
+        "SELECT q.*, i.uuid AS invoice_uuid FROM quotes q LEFT JOIN invoices i ON i.id = q.invoice_id WHERE q.id = {id}"
+    )
+    .select_one_as()
+    .await
 }
 
 pub async fn items(id: i64) -> laravel::Result<Vec<QuoteItem>> {

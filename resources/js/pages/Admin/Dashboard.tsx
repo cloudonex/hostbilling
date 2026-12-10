@@ -19,9 +19,11 @@ type Stats = {
 };
 export type OrderRow = {
     id: number;
+    uuid: string;
     number: string;
     client: string;
     user_id: number;
+    user_uuid: string;
     status: string;
     total: number;
     invoice_status: string | null;
@@ -30,6 +32,7 @@ export type OrderRow = {
 };
 type Attention = {
     id: number;
+    uuid: string;
     kind: 'setup' | 'domain' | 'cancellation';
     title: string;
     client: string;
@@ -146,8 +149,8 @@ export default function Dashboard({
                                     <Link
                                         href={
                                             item.kind === 'domain'
-                                                ? `/admin/domains/${item.id}`
-                                                : `/admin/services/${item.id}`
+                                                ? `/admin/domains/${item.uuid}`
+                                                : `/admin/services/${item.uuid}`
                                         }
                                         className="block px-5 py-3 hover:bg-slate-50"
                                     >
@@ -218,12 +221,12 @@ export function OrdersTable({ orders }: { orders: OrderRow[] }) {
                 {orders.map((order) => (
                     <tr key={order.id} className="hover:bg-slate-50">
                         <Td>
-                            <Link href={`/admin/orders/${order.id}`} className="font-semibold hover:text-brand-700">
+                            <Link href={`/admin/orders/${order.uuid}`} className="font-semibold hover:text-brand-700">
                                 {order.number}
                             </Link>
                         </Td>
                         <Td>
-                            <Link href={`/admin/clients/${order.user_id}`} className="hover:text-brand-700">
+                            <Link href={`/admin/clients/${order.user_uuid}`} className="hover:text-brand-700">
                                 {order.client}
                             </Link>
                         </Td>

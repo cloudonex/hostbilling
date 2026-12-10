@@ -15,7 +15,7 @@ type Props = {
     payments: PaymentRow[];
     balance: number;
     company: Party & { tax_name: string };
-    client: Party & { credit: number };
+    client: Party & { credit: number; uuid: string };
     notes: string | null;
 };
 
@@ -28,7 +28,7 @@ function ShowPage({ invoice, items, payments, balance, company, client, notes }:
     function saveDetails(event: FormEvent) {
         event.preventDefault();
         details.transform((data) => ({ ...data, notes: data.notes || null }));
-        details.put(`/admin/invoices/${invoice.id}`, { preserveScroll: true });
+        details.put(`/admin/invoices/${invoice.uuid}`, { preserveScroll: true });
     }
 
     function addPayment(event: FormEvent) {
@@ -40,7 +40,7 @@ function ShowPage({ invoice, items, payments, balance, company, client, notes }:
             reference: data.reference || null,
             notes: data.notes || null,
         }));
-        payment.post(`/admin/invoices/${invoice.id}/payments`, { preserveScroll: true });
+        payment.post(`/admin/invoices/${invoice.uuid}/payments`, { preserveScroll: true });
     }
 
     return (
@@ -52,7 +52,7 @@ function ShowPage({ invoice, items, payments, balance, company, client, notes }:
                 </Link>
                 <div className="flex gap-2">
                     <Link
-                        href={`/admin/clients/${invoice.user_id}`}
+                        href={`/admin/clients/${client.uuid}`}
                         className="inline-flex h-8 items-center rounded-lg px-3 text-xs font-semibold ring-1 ring-slate-200 hover:bg-slate-50"
                     >
                         {t('View client')}
@@ -62,7 +62,7 @@ function ShowPage({ invoice, items, payments, balance, company, client, notes }:
                             variant="secondary"
                             size="sm"
                             onClick={() =>
-                                router.post(`/admin/invoices/${invoice.id}/reminder`, {}, { preserveScroll: true })
+                                router.post(`/admin/invoices/${invoice.uuid}/reminder`, {}, { preserveScroll: true })
                             }
                         >
                             {t('Email to client')}

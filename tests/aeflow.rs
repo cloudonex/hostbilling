@@ -162,14 +162,17 @@ async fn clients_see_the_application_and_its_welcome_link(app: Application) -> l
         } }),
     );
 
-    app.get(format!("/client/services/{id}"))
-        .acting_as(&client)
-        .await
-        .assert_ok()
-        .assert_inertia()
-        .equals("access.application.state", json!("live"))
-        .equals("access.application.welcome.url", json!(welcome))
-        .equals("access.hostname", json!(null));
+    app.get(format!(
+        "/client/services/{}",
+        app::support::keys::service_key(id).await?
+    ))
+    .acting_as(&client)
+    .await
+    .assert_ok()
+    .assert_inertia()
+    .equals("access.application.state", json!("live"))
+    .equals("access.application.welcome.url", json!(welcome))
+    .equals("access.hostname", json!(null));
 
     Ok(())
 }
@@ -197,10 +200,13 @@ async fn admins_add_an_aeflow_server_and_test_it(app: Application) -> laravel::R
         .await?
         .expect("server");
 
-    app.post(format!("/admin/servers/{id}/test"))
-        .acting_as(&admin)
-        .await
-        .assert_redirect_to("/admin/servers");
+    app.post(format!(
+        "/admin/servers/{}/test",
+        app::support::keys::server_key(id).await?
+    ))
+    .acting_as(&admin)
+    .await
+    .assert_redirect_to("/admin/servers");
     http.assert_sent(|request| {
         request.url() == format!("https://panel.example.test/api/v1/servers/{SERVER_ID}")
             && request.has_header("authorization", "Bearer aeflow-token")

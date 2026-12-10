@@ -1,6 +1,7 @@
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use laravel::validation::invalid;
 use serde::Serialize;
@@ -9,11 +10,12 @@ use super::Filters;
 use crate::actions::quotes::{self, QuoteItem};
 use crate::mail::{self, Notice};
 use crate::support::i18n;
-use crate::support::{numbers, settings};
+use crate::support::{keys, numbers, settings};
 
 #[derive(Serialize, db::FromRow)]
 struct QuoteRow {
     id: i64,
+    uuid: Uuid,
     number: String,
     subject: String,
     client: Option<String>,
@@ -27,7 +29,7 @@ pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<Page> {
     let (limit, offset) = (Filters::PER_PAGE, filters.offset());
 
     let quotes = db::query!(
-        "SELECT q.id, q.number, q.subject, COALESCE(u.name, q.lead_name) AS client, q.status, q.valid_until, q.total
+        "SELECT q.id, q.uuid, q.number, q.subject, COALESCE(u.name, q.lead_name) AS client, q.status, q.valid_until, q.total
          FROM quotes q LEFT JOIN users u ON u.id = q.user_id
          WHERE ({status}::text IS NULL OR q.status = {status})
          ORDER BY q.id DESC LIMIT {limit} OFFSET {offset}"
@@ -116,11 +118,13 @@ pub async fn store(Valid(form): Valid<QuoteForm>) -> laravel::Result<Redirect> {
 
     numbers::assign("quotes", id, &settings.quote_prefix).await?;
     quotes::replace_items(id, &form.lines(), form.discount).await?;
+    let key = keys::quote_key(id).await?;
 
-    Ok(Redirect::to(format!("/admin/quotes/{id}")))
+    Ok(Redirect::to(format!("/admin/quotes/{key}")))
 }
 
-pub async fn show(Params(id): Params<i64>) -> laravel::Result<Page> {
+pub async fn show(Params(key): Params<Uuid>) -> laravel::Result<Page> {
+    let id = keys::quote(key).await?;
     let quote = quotes::find(id).await?.or_abort(404)?;
     let items = quotes::items(id).await?;
     let clients = super::clients_options().await?;
@@ -128,7 +132,8 @@ pub async fn show(Params(id): Params<i64>) -> laravel::Result<Page> {
     Ok(inertia::render("Admin/Quotes/Form", props! { quote, items, clients }))
 }
 
-pub async fn update(Params(id): Params<i64>, Valid(form): Valid<QuoteForm>) -> laravel::Result<Redirect> {
+pub async fn update(Params(key): Params<Uuid>, Valid(form): Valid<QuoteForm>) -> laravel::Result<Redirect> {
+    let id = keys::quote(key).await?;
     let quote = quotes::find(id).await?.or_abort(404)?;
 
     if quote.invoice_id.is_some() {
@@ -146,10 +151,11 @@ pub async fn update(Params(id): Params<i64>, Valid(form): Valid<QuoteForm>) -> l
     quotes::replace_items(id, &form.lines(), form.discount).await?;
     inertia::flash("success", i18n::t("Quote saved."))?;
 
-    Ok(Redirect::to(format!("/admin/quotes/{id}")))
+    Ok(Redirect::to(format!("/admin/quotes/{key}")))
 }
 
-pub async fn destroy(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn destroy(Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
+    let id = keys::quote(key).await?;
     db::query!("DELETE FROM quotes WHERE id = {id} AND invoice_id IS NULL")
         .delete()
         .await?;
@@ -157,7 +163,8 @@ pub async fn destroy(Params(id): Params<i64>) -> laravel::Result<Redirect> {
     Ok(Redirect::to("/admin/quotes"))
 }
 
-pub async fn send(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn send(Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
+    let id = keys::quote(key).await?;
     let quote = quotes::find(id).await?.or_abort(404)?;
     let settings = settings::get().await?;
     let email: Option<String> = match quote.user_id {
@@ -188,7 +195,10 @@ pub async fn send(Params(id): Params<i64>) -> laravel::Result<Redirect> {
         .detail(i18n::t("Valid until"), quote.valid_until.to_string());
 
         if quote.user_id.is_some() {
-            notice.action(i18n::t("Review and accept"), mail::url(&format!("/client/quotes/{id}")))
+            notice.action(
+                i18n::t("Review and accept"),
+                mail::url(&format!("/client/quotes/{key}")),
+            )
         } else {
             notice.line(i18n::t(
                 "Reply to this email to accept the quote and we'll set up your account.",
@@ -205,10 +215,11 @@ pub async fn send(Params(id): Params<i64>) -> laravel::Result<Redirect> {
         i18n::t_with("Quote emailed to :email.", &[("email", &email)]),
     )?;
 
-    Ok(Redirect::to(format!("/admin/quotes/{id}")))
+    Ok(Redirect::to(format!("/admin/quotes/{key}")))
 }
 
-pub async fn convert(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn convert(Params(key): Params<Uuid>) -> laravel::Result<Redirect> {
+    let id = keys::quote(key).await?;
     let quote = quotes::find(id).await?.or_abort(404)?;
 
     if quote.user_id.is_none() {
@@ -217,5 +228,7 @@ pub async fn convert(Params(id): Params<i64>) -> laravel::Result<Redirect> {
 
     let invoice = quotes::convert(&quote).await?;
 
-    Ok(Redirect::to(format!("/admin/invoices/{}", invoice.id)))
+    let key = keys::invoice_key(invoice.id).await?;
+
+    Ok(Redirect::to(format!("/admin/invoices/{key}")))
 }

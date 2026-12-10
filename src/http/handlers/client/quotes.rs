@@ -2,16 +2,18 @@ use laravel::auth::Authenticated;
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use serde::Serialize;
 
 use crate::actions::{activity, quotes};
 use crate::models::User;
-use crate::support::i18n;
+use crate::support::{i18n, keys};
 
 #[derive(Serialize, db::FromRow)]
 pub struct QuoteRow {
     pub id: i64,
+    pub uuid: Uuid,
     pub number: String,
     pub subject: String,
     pub status: String,
@@ -22,7 +24,7 @@ pub struct QuoteRow {
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let user_id = user.id as i64;
     let quotes = db::query!(
-        "SELECT id, number, subject, status, valid_until, total FROM quotes
+        "SELECT id, uuid, number, subject, status, valid_until, total FROM quotes
          WHERE user_id = {user_id} AND status <> 'draft' ORDER BY id DESC"
     )
     .select_as::<QuoteRow>()
@@ -31,7 +33,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     Ok(inertia::render("Client/Quotes/Index", props! { quotes }))
 }
 
-pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Page> {
+pub async fn show(Authenticated(user): Authenticated<User>, Params(key): Params<Uuid>) -> laravel::Result<Page> {
+    let id = keys::quote(key).await?;
     let quote = find(id, &user).await?;
     let items = quotes::items(id).await?;
 
@@ -53,14 +56,15 @@ pub struct Response {
 
 pub async fn respond(
     Authenticated(user): Authenticated<User>,
-    Params(id): Params<i64>,
+    Params(key): Params<Uuid>,
     Valid(input): Valid<Response>,
 ) -> laravel::Result<Redirect> {
+    let id = keys::quote(key).await?;
     let quote = find(id, &user).await?;
 
     if quote.status != "sent" || quote.valid_until < laravel::time::today() {
         inertia::flash("error", i18n::t("This quote can no longer be changed."))?;
-        return Ok(Redirect::to(format!("/client/quotes/{id}")));
+        return Ok(Redirect::to(format!("/client/quotes/{key}")));
     }
 
     if input.decision == "decline" {
@@ -75,7 +79,7 @@ pub async fn respond(
         )
         .await?;
 
-        return Ok(Redirect::to(format!("/client/quotes/{id}")));
+        return Ok(Redirect::to(format!("/client/quotes/{key}")));
     }
 
     db::query!("UPDATE quotes SET status = 'accepted', updated_at = now() WHERE id = {id}")
@@ -91,7 +95,9 @@ pub async fn respond(
     .await?;
     inertia::flash("success", i18n::t("Quote accepted. Your invoice is ready."))?;
 
-    Ok(Redirect::to(format!("/client/invoices/{}", invoice.id)))
+    let key = keys::invoice_key(invoice.id).await?;
+
+    Ok(Redirect::to(format!("/client/invoices/{key}")))
 }
 
 async fn find(id: i64, user: &User) -> laravel::Result<quotes::Quote> {

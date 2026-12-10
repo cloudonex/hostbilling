@@ -114,7 +114,7 @@ async fn deliver(service: &Service, product: &catalog::Product) -> laravel::Resu
                     ))
                     .action(
                         i18n::t("Open service"),
-                        mail::url(&format!("/admin/services/{}", service.id)),
+                        mail::url(&format!("/admin/services/{}", service.uuid)),
                     )
                 });
                 return notice.send_to(&settings.company_email).await;
@@ -351,7 +351,7 @@ fn welcome_notice(
 
     notice.action(
         i18n::t("Open client area"),
-        mail::url(&format!("/client/services/{}", service.id)),
+        mail::url(&format!("/client/services/{}", service.uuid)),
     )
 }
 

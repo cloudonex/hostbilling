@@ -18,6 +18,7 @@ import type { CustomField, Group, Media, ModuleInfo, Price, ProductOption, Serve
 
 type Product = {
     id: number;
+    uuid: string;
     group_id: number;
     kind: string;
     name: string;
@@ -269,7 +270,7 @@ export default function ProductForm({
             })),
         }));
         if (product)
-            form.put(`/admin/products/${product.id}`, {
+            form.put(`/admin/products/${product.uuid}`, {
                 preserveScroll: true,
                 onSuccess: () => form.setData('new_license_keys', ''),
             });

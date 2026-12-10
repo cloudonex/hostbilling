@@ -62,7 +62,7 @@ export default function Form({ domain, clients, client_id, epp_code, cycles }: P
             next_due_date: data.next_due_date || null,
             admin_notes: data.admin_notes || null,
         }));
-        if (domain) form.put(`/admin/domains/${domain.id}`, { preserveScroll: true });
+        if (domain) form.put(`/admin/domains/${domain.uuid}`, { preserveScroll: true });
         else form.post('/admin/domains');
     }
 

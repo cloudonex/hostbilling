@@ -6,13 +6,13 @@ import { useT } from '@/lib/i18n';
 import type { ServerOption } from '@/types';
 
 export default function ActivationForm({
-    serviceId,
+    serviceKey,
     servers,
     serverId,
     hosting = true,
     onDone,
 }: {
-    serviceId: number;
+    serviceKey: string;
     servers: ServerOption[];
     serverId: number | null;
     hosting?: boolean;
@@ -40,7 +40,7 @@ export default function ActivationForm({
             access_details: data.access_details || null,
             license_key: data.license_key || null,
         }));
-        form.post(`/admin/services/${serviceId}/activation`, { preserveScroll: true, onSuccess: onDone });
+        form.post(`/admin/services/${serviceKey}/activation`, { preserveScroll: true, onSuccess: onDone });
     }
 
     return (

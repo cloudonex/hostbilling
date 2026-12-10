@@ -4,6 +4,7 @@ use laravel::db;
 use laravel::http::UploadedFile;
 use laravel::prelude::*;
 use laravel::storage::{self, Disk};
+use laravel::str::Uuid;
 use laravel::time::ToSpan;
 use serde::Serialize;
 
@@ -13,6 +14,7 @@ use crate::support::i18n;
 #[derive(Clone, Debug, Serialize, db::FromRow)]
 pub struct Media {
     pub id: i64,
+    pub uuid: Uuid,
     #[serde(skip)]
     pub path: String,
     /// Public address; empty for private files, which are only reachable through a signed download.
@@ -93,7 +95,7 @@ pub async fn store(file: &UploadedFile, private: bool, user_id: Option<i64>) -> 
     db::query!(
         "INSERT INTO media (path, url, name, mime, size, uploaded_by, disk, private)
          VALUES ({path}, {url}, {name}, {mime}, {size}, {user_id}, {disk_name}, {private})
-         RETURNING id, path, url, name, mime, size, disk, private, alt, created_at"
+         RETURNING id, uuid, path, url, name, mime, size, disk, private, alt, created_at"
     )
     .select_one_as::<Media>()
     .await?
@@ -129,9 +131,11 @@ fn clean_name(name: &str) -> String {
 }
 
 pub async fn find(id: i64) -> laravel::Result<Option<Media>> {
-    db::query!("SELECT id, path, url, name, mime, size, disk, private, alt, created_at FROM media WHERE id = {id}")
-        .select_one_as()
-        .await
+    db::query!(
+        "SELECT id, uuid, path, url, name, mime, size, disk, private, alt, created_at FROM media WHERE id = {id}"
+    )
+    .select_one_as()
+    .await
 }
 
 /// Removes the file and its library entry.

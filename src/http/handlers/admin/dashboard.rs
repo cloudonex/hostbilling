@@ -1,5 +1,6 @@
 use laravel::db;
 use laravel::inertia::{self, Page, props};
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde::Serialize;
@@ -13,6 +14,8 @@ struct DayRevenue {
 #[derive(Serialize, db::FromRow)]
 pub struct OrderRow {
     pub id: i64,
+    pub uuid: Uuid,
+    pub user_uuid: Uuid,
     pub number: String,
     pub client: String,
     pub user_id: i64,
@@ -35,6 +38,7 @@ struct Activity {
 #[derive(Serialize, db::FromRow)]
 struct Attention {
     id: i64,
+    uuid: Uuid,
     kind: String,
     title: String,
     client: String,
@@ -87,19 +91,19 @@ pub async fn show() -> laravel::Result<Page> {
     let orders = recent_orders(None, 8, 0).await?;
 
     let attention = db::query!(
-        "SELECT s.id, 'setup' AS kind, p.name || COALESCE(' - ' || s.domain, '') AS title, u.name AS client, NULL::text AS note
+        "SELECT s.id, s.uuid, 'setup' AS kind, p.name || COALESCE(' - ' || s.domain, '') AS title, u.name AS client, NULL::text AS note
          FROM services s JOIN products p ON p.id = s.product_id JOIN users u ON u.id = s.user_id
          WHERE s.status = 'pending' AND EXISTS (
             SELECT 1 FROM invoice_items ii JOIN invoices i ON i.id = ii.invoice_id
             WHERE ii.related_kind = 'service' AND ii.related_id = s.id AND i.status = 'paid')
          UNION ALL
-         SELECT d.id, 'domain', d.name, u.name, d.kind
+         SELECT d.id, d.uuid, 'domain', d.name, u.name, d.kind
          FROM domains d JOIN users u ON u.id = d.user_id
          WHERE d.status = 'pending' AND EXISTS (
             SELECT 1 FROM invoice_items ii JOIN invoices i ON i.id = ii.invoice_id
             WHERE ii.related_kind = 'domain' AND ii.related_id = d.id AND i.status = 'paid')
          UNION ALL
-         SELECT s.id, 'cancellation', p.name || COALESCE(' - ' || s.domain, ''), u.name, s.cancel_reason
+         SELECT s.id, s.uuid, 'cancellation', p.name || COALESCE(' - ' || s.domain, ''), u.name, s.cancel_reason
          FROM services s JOIN products p ON p.id = s.product_id JOIN users u ON u.id = s.user_id
          WHERE s.cancel_requested_at IS NOT NULL AND s.status IN ('active', 'suspended')
          LIMIT 20"
@@ -122,7 +126,7 @@ pub async fn show() -> laravel::Result<Page> {
 
 pub async fn recent_orders(status: Option<&str>, limit: i64, offset: i64) -> laravel::Result<Vec<OrderRow>> {
     db::query!(
-        "SELECT o.id, o.number, u.name AS client, o.user_id, o.status, o.total, i.status AS invoice_status,
+        "SELECT o.id, o.uuid, o.number, u.name AS client, o.user_id, u.uuid AS user_uuid, o.status, o.total, i.status AS invoice_status,
             o.payment_method, o.created_at
          FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN invoices i ON i.id = o.invoice_id
          WHERE ({status}::text IS NULL OR o.status = {status})

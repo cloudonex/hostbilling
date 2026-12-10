@@ -1,4 +1,5 @@
 use laravel::db;
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde::Serialize;
@@ -6,6 +7,7 @@ use serde::Serialize;
 #[derive(Clone, Debug, Serialize, db::FromRow)]
 pub struct Service {
     pub id: i64,
+    pub uuid: Uuid,
     pub user_id: i64,
     pub order_id: Option<i64>,
     pub product_id: i64,
@@ -72,6 +74,7 @@ impl Service {
 #[derive(Clone, Debug, Serialize, db::FromRow)]
 pub struct Domain {
     pub id: i64,
+    pub uuid: Uuid,
     pub user_id: i64,
     pub order_id: Option<i64>,
     pub service_id: Option<i64>,
@@ -119,6 +122,7 @@ impl Domain {
 #[derive(Clone, Debug, Serialize, db::FromRow)]
 pub struct Server {
     pub id: i64,
+    pub uuid: Uuid,
     pub name: String,
     pub module: String,
     pub hostname: String,
@@ -151,6 +155,7 @@ impl Server {
 #[derive(Clone, Debug, Serialize, db::FromRow)]
 pub struct Order {
     pub id: i64,
+    pub uuid: Uuid,
     pub number: String,
     pub user_id: i64,
     pub status: String,

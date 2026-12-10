@@ -1,6 +1,7 @@
 mod support;
 
 use app::models::User;
+use app::support::keys;
 use laravel::db;
 use laravel::mail;
 use laravel::testing::prelude::*;
@@ -55,32 +56,44 @@ async fn staff_can_take_a_manual_payment_accept_and_activate_an_order(app: Appli
         .unwrap_or(0);
     let amount = total.to_string();
 
-    app.post(format!("/admin/invoices/{invoice_id}/payments"))
-        .acting_as(&admin)
-        .form([("amount", amount.as_str()), ("gateway", "bank"), ("reference", "TRX-1")])
-        .await
-        .assert_redirect();
+    app.post(format!(
+        "/admin/invoices/{}/payments",
+        app::support::keys::invoice_key(invoice_id).await?
+    ))
+    .acting_as(&admin)
+    .form([("amount", amount.as_str()), ("gateway", "bank"), ("reference", "TRX-1")])
+    .await
+    .assert_redirect();
     app.assert_database_has("invoices", json!({ "id": invoice_id, "status": "paid" }))
         .await;
 
-    app.post(format!("/admin/orders/{order_id}/acceptance"))
-        .acting_as(&admin)
-        .await
-        .assert_redirect();
+    app.post(format!(
+        "/admin/orders/{}/acceptance",
+        app::support::keys::order_key(order_id).await?
+    ))
+    .acting_as(&admin)
+    .await
+    .assert_redirect();
     app.assert_database_has("services", json!({ "id": service_id, "status": "pending" }))
         .await;
 
-    app.post(format!("/admin/services/{service_id}/activation"))
-        .acting_as(&admin)
-        .from(&format!("/admin/services/{service_id}"))
-        .form([
-            ("username", "shopuser"),
-            ("password", "s3cret-pass"),
-            ("access_details", "cPanel: https://panel.example.net"),
-            ("send_email", "true"),
-        ])
-        .await
-        .assert_redirect();
+    app.post(format!(
+        "/admin/services/{}/activation",
+        app::support::keys::service_key(service_id).await?
+    ))
+    .acting_as(&admin)
+    .from(&format!(
+        "/admin/services/{}",
+        app::support::keys::service_key(service_id).await?
+    ))
+    .form([
+        ("username", "shopuser"),
+        ("password", "s3cret-pass"),
+        ("access_details", "cPanel: https://panel.example.net"),
+        ("send_email", "true"),
+    ])
+    .await
+    .assert_redirect();
 
     app.assert_database_has(
         "services",
@@ -90,7 +103,10 @@ async fn staff_can_take_a_manual_payment_accept_and_activate_an_order(app: Appli
     mail.assert_queued_where::<app::mail::Notice>(|message| message.has_to(&client.email));
 
     let page = app
-        .get(format!("/client/services/{service_id}"))
+        .get(format!(
+            "/client/services/{}",
+            app::support::keys::service_key(service_id).await?
+        ))
         .acting_as(&client)
         .await;
     page.assert_ok();
@@ -107,20 +123,68 @@ async fn payments_cannot_be_recorded_on_cancelled_invoices(app: Application) -> 
     let (_, order_id, invoice_id, _) = placed_order(&app).await?;
     let admin = User::factory().admin().create().await?;
 
-    app.post(format!("/admin/orders/{order_id}/cancellation"))
-        .acting_as(&admin)
-        .form([("status", "cancelled")])
-        .await
-        .assert_redirect();
+    app.post(format!(
+        "/admin/orders/{}/cancellation",
+        app::support::keys::order_key(order_id).await?
+    ))
+    .acting_as(&admin)
+    .form([("status", "cancelled")])
+    .await
+    .assert_redirect();
     app.assert_database_has("invoices", json!({ "id": invoice_id, "status": "cancelled" }))
         .await;
 
-    app.post(format!("/admin/invoices/{invoice_id}/payments"))
+    app.post(format!(
+        "/admin/invoices/{}/payments",
+        app::support::keys::invoice_key(invoice_id).await?
+    ))
+    .acting_as(&admin)
+    .from(&format!(
+        "/admin/invoices/{}",
+        app::support::keys::invoice_key(invoice_id).await?
+    ))
+    .form([("amount", "100"), ("gateway", "bank")])
+    .await
+    .assert_redirect_back_with_errors(&["amount"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn every_page_about_an_order_opens_by_its_keys(app: Application) -> laravel::Result<()> {
+    let (client, order_id, invoice_id, service_id) = placed_order(&app).await?;
+    let admin = User::factory().admin().create().await?;
+    let order = keys::order_key(order_id).await?;
+    let invoice = keys::invoice_key(invoice_id).await?;
+    let service = keys::service_key(service_id).await?;
+
+    for path in [
+        "/admin".to_owned(),
+        "/admin/orders".to_owned(),
+        "/admin/services".to_owned(),
+        "/admin/invoices".to_owned(),
+        "/admin/payments".to_owned(),
+        format!("/admin/orders/{order}"),
+        format!("/admin/services/{service}"),
+        format!("/admin/invoices/{invoice}"),
+        format!("/admin/clients/{}", client.uuid),
+    ] {
+        app.get(&path).acting_as(&admin).await.assert_ok();
+    }
+    for path in [
+        "/client".to_owned(),
+        format!("/client/services/{service}"),
+        format!("/client/invoices/{invoice}"),
+    ] {
+        app.get(&path).acting_as(&client).await.assert_ok();
+    }
+
+    app.get(format!("/admin/orders/{order}"))
         .acting_as(&admin)
-        .from(&format!("/admin/invoices/{invoice_id}"))
-        .form([("amount", "100"), ("gateway", "bank")])
         .await
-        .assert_redirect_back_with_errors(&["amount"]);
+        .assert_inertia()
+        .equals("services.0.uuid", json!(service.to_string()))
+        .equals("client.uuid", json!(client.uuid.to_string()));
 
     Ok(())
 }

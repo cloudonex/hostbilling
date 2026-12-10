@@ -5,7 +5,15 @@ import ClientLayout from '@/layouts/ClientLayout';
 import { formatDate, useMoney } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 
-type QuoteRow = { id: number; number: string; subject: string; status: string; valid_until: string; total: number };
+type QuoteRow = {
+    id: number;
+    uuid: string;
+    number: string;
+    subject: string;
+    status: string;
+    valid_until: string;
+    total: number;
+};
 
 export default function Index({ quotes }: { quotes: QuoteRow[] }) {
     const t = useT();
@@ -37,7 +45,7 @@ export default function Index({ quotes }: { quotes: QuoteRow[] }) {
                                 <tr key={quote.id} className="hover:bg-slate-50">
                                     <Td>
                                         <Link
-                                            href={`/client/quotes/${quote.id}`}
+                                            href={`/client/quotes/${quote.uuid}`}
                                             className="font-semibold hover:text-brand-700"
                                         >
                                             {quote.number}

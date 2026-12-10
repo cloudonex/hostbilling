@@ -1,4 +1,5 @@
 use laravel::db;
+use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use laravel::time::{Dates, Timestamp, ToSpan};
 use serde::Serialize;
@@ -48,6 +49,7 @@ impl NewItem {
 #[derive(Clone, Debug, Serialize, db::FromRow)]
 pub struct Invoice {
     pub id: i64,
+    pub uuid: Uuid,
     pub number: String,
     pub user_id: i64,
     pub status: String,
@@ -313,7 +315,7 @@ async fn notify_paid(invoice_id: i64) -> laravel::Result<()> {
         .detail(i18n::t("Amount"), mail::money(invoice.total, &settings.currency_symbol))
         .action(
             i18n::t("View invoice"),
-            mail::url(&format!("/client/invoices/{}", invoice.id)),
+            mail::url(&format!("/client/invoices/{}", invoice.uuid)),
         )
     });
 
@@ -339,7 +341,7 @@ pub async fn notify_created(invoice: &Invoice) -> laravel::Result<()> {
             .detail(i18n::t("Due date"), invoice.due_date.to_string())
             .action(
                 i18n::t("Pay invoice"),
-                mail::url(&format!("/client/invoices/{}", invoice.id)),
+                mail::url(&format!("/client/invoices/{}", invoice.uuid)),
             )
     });
 

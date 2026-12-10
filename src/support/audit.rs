@@ -6,6 +6,7 @@
 
 use laravel::db;
 use laravel::session::Session;
+use laravel::str::Uuid;
 
 use crate::models::User;
 use crate::support::i18n::tk;
@@ -171,10 +172,10 @@ pub fn describe(method: &str, path: &str) -> (&'static str, &'static str) {
 /// The record a path is about, by name, read before the request runs so a deleted one is still named.
 pub async fn subject(path: &str) -> laravel::Result<Option<String>> {
     let parts: Vec<&str> = path.split('/').filter(|part| !part.is_empty()).collect();
-    let Some((index, id)) = parts
+    let Some((index, key)) = parts
         .iter()
         .enumerate()
-        .find_map(|(index, part)| part.parse::<i64>().ok().map(|id| (index, id)))
+        .find_map(|(index, part)| part.parse::<Uuid>().ok().map(|key| (index, key)))
     else {
         return Ok(None);
     };
@@ -183,41 +184,69 @@ pub async fn subject(path: &str) -> laravel::Result<Option<String>> {
     };
 
     let name: Option<String> = match kind {
-        "clients" => db::query!("SELECT name FROM users WHERE id = {id}").scalar().await?,
-        "orders" => db::query!("SELECT number FROM orders WHERE id = {id}").scalar().await?,
-        "invoices" => {
-            db::query!("SELECT number FROM invoices WHERE id = {id}")
+        "clients" => db::query!("SELECT name FROM users WHERE uuid = {key}").scalar().await?,
+        "orders" => {
+            db::query!("SELECT number FROM orders WHERE uuid = {key}")
                 .scalar()
                 .await?
         }
-        "quotes" => db::query!("SELECT number FROM quotes WHERE id = {id}").scalar().await?,
+        "invoices" => {
+            db::query!("SELECT number FROM invoices WHERE uuid = {key}")
+                .scalar()
+                .await?
+        }
+        "quotes" => {
+            db::query!("SELECT number FROM quotes WHERE uuid = {key}")
+                .scalar()
+                .await?
+        }
         "services" => {
             db::query!(
                 "SELECT p.name || COALESCE(' (' || s.domain || ')', '') FROM services s
-             JOIN products p ON p.id = s.product_id WHERE s.id = {id}"
+             JOIN products p ON p.id = s.product_id WHERE s.uuid = {key}"
             )
             .scalar()
             .await?
         }
-        "domains" => db::query!("SELECT name FROM domains WHERE id = {id}").scalar().await?,
-        "products" => db::query!("SELECT name FROM products WHERE id = {id}").scalar().await?,
+        "domains" => {
+            db::query!("SELECT name FROM domains WHERE uuid = {key}")
+                .scalar()
+                .await?
+        }
+        "products" => {
+            db::query!("SELECT name FROM products WHERE uuid = {key}")
+                .scalar()
+                .await?
+        }
         "groups" => {
-            db::query!("SELECT name FROM product_groups WHERE id = {id}")
+            db::query!("SELECT name FROM product_groups WHERE uuid = {key}")
                 .scalar()
                 .await?
         }
-        "pages" => db::query!("SELECT title FROM pages WHERE id = {id}").scalar().await?,
+        "pages" => {
+            db::query!("SELECT title FROM pages WHERE uuid = {key}")
+                .scalar()
+                .await?
+        }
         "announcements" => {
-            db::query!("SELECT title FROM announcements WHERE id = {id}")
+            db::query!("SELECT title FROM announcements WHERE uuid = {key}")
                 .scalar()
                 .await?
         }
-        "coupons" => db::query!("SELECT code FROM coupons WHERE id = {id}").scalar().await?,
-        "tlds" => db::query!("SELECT tld FROM tlds WHERE id = {id}").scalar().await?,
-        "media" => db::query!("SELECT name FROM media WHERE id = {id}").scalar().await?,
-        "servers" => db::query!("SELECT name FROM servers WHERE id = {id}").scalar().await?,
+        "coupons" => {
+            db::query!("SELECT code FROM coupons WHERE uuid = {key}")
+                .scalar()
+                .await?
+        }
+        "tlds" => db::query!("SELECT tld FROM tlds WHERE uuid = {key}").scalar().await?,
+        "media" => db::query!("SELECT name FROM media WHERE uuid = {key}").scalar().await?,
+        "servers" => {
+            db::query!("SELECT name FROM servers WHERE uuid = {key}")
+                .scalar()
+                .await?
+        }
         "affiliates" => {
-            db::query!("SELECT u.name FROM affiliates a JOIN users u ON u.id = a.user_id WHERE a.id = {id}")
+            db::query!("SELECT u.name FROM affiliates a JOIN users u ON u.id = a.user_id WHERE a.uuid = {key}")
                 .scalar()
                 .await?
         }
