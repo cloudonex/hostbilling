@@ -6,8 +6,23 @@ use laravel::db;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 
+/// A client, never a member of staff: client pages can set passwords, so they must never reach staff accounts.
 pub async fn client(key: Uuid) -> laravel::Result<i64> {
-    let id: Option<i64> = db::query!("SELECT id FROM users WHERE uuid = {key}").scalar().await?;
+    let id: Option<i64> = db::query!("SELECT id FROM users WHERE uuid = {key} AND role = 'client'")
+        .scalar()
+        .await?;
+    id.or_abort(404)
+}
+
+pub async fn staff(key: Uuid) -> laravel::Result<i64> {
+    let id: Option<i64> = db::query!("SELECT id FROM users WHERE uuid = {key} AND role = 'admin'")
+        .scalar()
+        .await?;
+    id.or_abort(404)
+}
+
+pub async fn role(key: Uuid) -> laravel::Result<i64> {
+    let id: Option<i64> = db::query!("SELECT id FROM roles WHERE uuid = {key}").scalar().await?;
     id.or_abort(404)
 }
 

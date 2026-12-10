@@ -4,7 +4,7 @@ use serde_json::json;
 
 use crate::http::handlers::impersonation;
 use crate::models::User;
-use crate::support::{branding, i18n, settings};
+use crate::support::{branding, i18n, permissions, settings};
 
 pub struct HandleInertiaRequests;
 
@@ -23,6 +23,10 @@ impl inertia::Middleware for HandleInertiaRequests {
         let session = request.session()?.clone();
         let current = i18n::current();
         let staff = user.as_ref().is_some_and(User::is_admin);
+        let access = match &user {
+            Some(user) if staff => permissions::Access::of(user).await?,
+            _ => permissions::Access::default(),
+        };
         let switcher = settings.language_switcher;
         let choices = if switcher {
             settings.website_locales()
@@ -68,6 +72,8 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "role": user.role,
                     "credit": user.credit,
                 })),
+                // What this member of staff may do, so the admin panel shows only that.
+                "access": staff.then_some(access),
                 // The administrator signed in as this client, for the banner that takes them back.
                 "impersonator": impersonator.map(|admin| json!({ "name": admin.name })),
             }),

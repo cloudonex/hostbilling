@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import ListFilters from '@/components/ListFilters';
 import { ButtonLink, Card, Empty, PageHeader, Pagination, StatusBadge, Table, Td, Th } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
+import { useCan } from '@/lib/access';
 import { formatDate, useMoney } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { Meta } from '@/types';
@@ -23,6 +24,7 @@ type ClientRow = {
 
 export default function Index({ clients, meta }: { clients: ClientRow[]; meta: Meta }) {
     const t = useT();
+    const can = useCan();
     const money = useMoney();
 
     return (
@@ -30,10 +32,12 @@ export default function Index({ clients, meta }: { clients: ClientRow[]; meta: M
             <Head title={t('Clients')} />
             <PageHeader
                 title={t('Clients')}
-                actions={<ButtonLink href="/admin/clients/create">{t('Add client')}</ButtonLink>}
+                actions={
+                    can('clients.manage') && <ButtonLink href="/admin/clients/create">{t('Add client')}</ButtonLink>
+                }
             />
             <Card>
-                <ListFilters path="/admin/clients" meta={meta} statuses={['active', 'inactive', 'closed', 'admin']} />
+                <ListFilters path="/admin/clients" meta={meta} statuses={['active', 'inactive', 'closed']} />
                 {clients.length === 0 ? (
                     <Empty title={t('No clients found')} />
                 ) : (
@@ -70,12 +74,7 @@ export default function Index({ clients, meta }: { clients: ClientRow[]; meta: M
                                     <Td>{money(client.credit)}</Td>
                                     <Td>{formatDate(client.created_at)}</Td>
                                     <Td>
-                                        <div className="flex gap-1">
-                                            <StatusBadge status={client.status} />
-                                            {client.role === 'admin' && (
-                                                <StatusBadge status="admin" className="bg-brand-50 text-brand-700" />
-                                            )}
-                                        </div>
+                                        <StatusBadge status={client.status} />
                                     </Td>
                                 </tr>
                             ))}

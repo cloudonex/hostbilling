@@ -7,6 +7,9 @@ export type AuthUser = {
     credit: number;
 };
 
+/** A member of staff's permissions; administrators may do everything, including managing staff and roles. */
+export type Access = { administrator: boolean; permissions: string[] };
+
 export type Branding = {
     logo_url: string | null;
     logo_dark_url: string | null;
@@ -28,7 +31,8 @@ export type SharedProps = {
     app: { name: string; currency: string; symbol: string; affiliates: boolean };
     branding: Branding;
     /** `impersonator` is the administrator signed in as this client, if one is. */
-    auth: { user: AuthUser | null; impersonator?: { name: string } | null };
+    /** `access` is what a member of staff may do; clients and visitors have none. */
+    auth: { user: AuthUser | null; impersonator?: { name: string } | null; access?: Access | null };
     cart: string | null;
     errors: Record<string, string>;
     locale: {

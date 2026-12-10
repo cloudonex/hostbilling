@@ -3,8 +3,8 @@ use laravel::prelude::*;
 
 use crate::http::handlers::admin::{
     affiliates, announcements, audit_logs, billing_runs, branding, catalog, clients, dashboard, domains, invoice_pdfs,
-    invoices, localisation, media, media_library, menus, orders, pages, quote_pdfs, quotes, servers, services,
-    settings, tax_settings,
+    invoices, localisation, media, media_library, menus, orders, pages, quote_pdfs, quotes, roles, servers, services,
+    settings, staff, tax_settings,
 };
 
 pub fn routes(route: &mut Router) {
@@ -119,4 +119,16 @@ pub fn routes(route: &mut Router) {
     route.put("/settings/localisation", localisation::update);
     route.get("/settings/tax", tax_settings::edit);
     route.put("/settings/tax", tax_settings::update);
+
+    route.get("/staff", staff::index);
+    route.get("/staff/create", staff::create);
+    route.post("/staff", staff::store);
+    route.get("/staff/{member}/edit", staff::edit);
+    route.put("/staff/{member}", staff::update);
+    route.get("/roles", roles::index);
+    route.get("/roles/create", roles::create);
+    route.post("/roles", roles::store);
+    route.get("/roles/{role}/edit", roles::edit);
+    route.put("/roles/{role}", roles::update);
+    route.delete("/roles/{role}", roles::destroy);
 }

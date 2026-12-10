@@ -72,10 +72,11 @@ async fn only_admins_sign_in_as_clients_and_never_as_admins(app: Application) ->
     let client = User::factory().create().await?;
     let someone = User::factory().create().await?;
 
+    // Client pages never resolve to staff accounts.
     app.post(format!("/admin/clients/{}/impersonation", other_admin.uuid))
         .acting_as(&admin)
         .await
-        .assert_forbidden();
+        .assert_not_found();
     app.post(format!("/admin/clients/{}/impersonation", client.uuid))
         .acting_as(&someone)
         .await

@@ -35,7 +35,6 @@ export default function Form({ client }: { client: ClientProfile | null }) {
         name: client?.name ?? '',
         email: client?.email ?? '',
         password: '',
-        role: client?.role ?? 'client',
         status: client?.status ?? 'active',
         company: client?.company ?? '',
         phone: client?.phone ?? '',
@@ -95,24 +94,13 @@ export default function Form({ client }: { client: ClientProfile | null }) {
                                 onChange={(e) => form.setData('password', e.target.value)}
                             />
                         </Field>
-                        <div className="grid grid-cols-2 gap-3">
-                            <Field label={t('Role')}>
-                                <Select value={form.data.role} onChange={(e) => form.setData('role', e.target.value)}>
-                                    <option value="client">{t('Client')}</option>
-                                    <option value="admin">{t('Admin')}</option>
-                                </Select>
-                            </Field>
-                            <Field label={t('Status')}>
-                                <Select
-                                    value={form.data.status}
-                                    onChange={(e) => form.setData('status', e.target.value)}
-                                >
-                                    <option value="active">{t('Active')}</option>
-                                    <option value="inactive">{t('Inactive')}</option>
-                                    <option value="closed">{t('Closed')}</option>
-                                </Select>
-                            </Field>
-                        </div>
+                        <Field label={t('Status')}>
+                            <Select value={form.data.status} onChange={(e) => form.setData('status', e.target.value)}>
+                                <option value="active">{t('Active')}</option>
+                                <option value="inactive">{t('Inactive')}</option>
+                                <option value="closed">{t('Closed')}</option>
+                            </Select>
+                        </Field>
                     </div>
                 </Card>
                 <Card>

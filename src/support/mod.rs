@@ -11,5 +11,6 @@ pub mod markdown;
 pub mod menus;
 pub mod numbers;
 pub mod pdf;
+pub mod permissions;
 pub mod settings;
 pub mod tax;

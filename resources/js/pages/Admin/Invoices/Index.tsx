@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import ListFilters from '@/components/ListFilters';
 import { ButtonLink, Card, Empty, PageHeader, Pagination, StatusBadge, Table, Td, Th } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
+import { useCan } from '@/lib/access';
 import { formatDate, useMoney } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { Meta } from '@/types';
@@ -23,6 +24,7 @@ type Row = {
 
 export default function Index({ invoices, meta }: { invoices: Row[]; meta: Meta }) {
     const t = useT();
+    const can = useCan();
     const money = useMoney();
 
     return (
@@ -30,7 +32,9 @@ export default function Index({ invoices, meta }: { invoices: Row[]; meta: Meta 
             <Head title={t('Invoices')} />
             <PageHeader
                 title={t('Invoices')}
-                actions={<ButtonLink href="/admin/invoices/create">{t('New invoice')}</ButtonLink>}
+                actions={
+                    can('invoices.manage') && <ButtonLink href="/admin/invoices/create">{t('New invoice')}</ButtonLink>
+                }
             />
             <Card>
                 <ListFilters

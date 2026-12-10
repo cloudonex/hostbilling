@@ -38,11 +38,13 @@ async fn admin_create(
     }
     let email = email.trim().to_lowercase();
     let password = Password::from(password.as_str());
+    let administrator = crate::support::permissions::administrator_role().await?;
 
     match User::query().filter(User::email.eq(email.as_str())).first().await? {
         Some(mut user) => {
             update!(user {
                 role: "admin",
+                staff_role_id: Some(administrator),
                 password: &password
             })
             .await?;
@@ -54,6 +56,7 @@ async fn admin_create(
                 email: &email,
                 password: &password,
                 role: "admin",
+                staff_role_id: Some(administrator),
                 email_verified_at: laravel::now(),
             })
             .await?;

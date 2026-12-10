@@ -1,64 +1,77 @@
 import type { ReactNode } from 'react';
 
 import { icons } from '@/components/icons';
-import PanelLayout, { type NavSection } from '@/layouts/PanelLayout';
+import PanelLayout, { type NavItem, type NavSection } from '@/layouts/PanelLayout';
+import { type Ability, useCan } from '@/lib/access';
 import { tk, useT } from '@/lib/i18n';
 
-const sections: NavSection[] = [
+/** Each item names what it needs; staff see only what their role allows. */
+const sections: (Omit<NavSection, 'items'> & { items: (NavItem & { can?: Ability[] })[] })[] = [
     {
         items: [{ label: tk('Dashboard'), href: '/admin', icon: icons.home, exact: true }],
     },
     {
         title: tk('Customers'),
         items: [
-            { label: tk('Clients'), href: '/admin/clients', icon: icons.users },
-            { label: tk('Orders'), href: '/admin/orders', icon: icons.cart },
-            { label: tk('Services'), href: '/admin/services', icon: icons.server },
-            { label: tk('Domains'), href: '/admin/domains', icon: icons.globe },
+            { label: tk('Clients'), href: '/admin/clients', icon: icons.users, can: ['clients.view'] },
+            { label: tk('Orders'), href: '/admin/orders', icon: icons.cart, can: ['orders.view'] },
+            { label: tk('Services'), href: '/admin/services', icon: icons.server, can: ['services.view'] },
+            { label: tk('Domains'), href: '/admin/domains', icon: icons.globe, can: ['domains.view'] },
         ],
     },
     {
         title: tk('Billing'),
         items: [
-            { label: tk('Invoices'), href: '/admin/invoices', icon: icons.invoice },
-            { label: tk('Quotes'), href: '/admin/quotes', icon: icons.quote },
-            { label: tk('Payments'), href: '/admin/payments', icon: icons.money },
-            { label: tk('Affiliates'), href: '/admin/affiliates', icon: icons.gift },
+            { label: tk('Invoices'), href: '/admin/invoices', icon: icons.invoice, can: ['invoices.view'] },
+            { label: tk('Quotes'), href: '/admin/quotes', icon: icons.quote, can: ['quotes.view'] },
+            { label: tk('Payments'), href: '/admin/payments', icon: icons.money, can: ['invoices.view'] },
+            { label: tk('Affiliates'), href: '/admin/affiliates', icon: icons.gift, can: ['affiliates.manage'] },
         ],
     },
     {
         title: tk('Store'),
         items: [
-            { label: tk('Products'), href: '/admin/products', icon: icons.box },
-            { label: tk('Domain pricing'), href: '/admin/tlds', icon: icons.globe },
-            { label: tk('Coupons'), href: '/admin/coupons', icon: icons.tag },
+            { label: tk('Products'), href: '/admin/products', icon: icons.box, can: ['catalog.manage'] },
+            { label: tk('Domain pricing'), href: '/admin/tlds', icon: icons.globe, can: ['catalog.manage'] },
+            { label: tk('Coupons'), href: '/admin/coupons', icon: icons.tag, can: ['catalog.manage'] },
         ],
     },
     {
         title: tk('Website'),
         items: [
-            { label: tk('Pages'), href: '/admin/pages', icon: icons.page },
-            { label: tk('Menus'), href: '/admin/menus', icon: icons.menu },
-            { label: tk('Announcements'), href: '/admin/announcements', icon: icons.quote },
-            { label: tk('Media'), href: '/admin/media', icon: icons.image },
-            { label: tk('Branding'), href: '/admin/branding', icon: icons.tag },
+            { label: tk('Pages'), href: '/admin/pages', icon: icons.page, can: ['website.manage'] },
+            { label: tk('Menus'), href: '/admin/menus', icon: icons.menu, can: ['website.manage'] },
+            { label: tk('Announcements'), href: '/admin/announcements', icon: icons.quote, can: ['website.manage'] },
+            { label: tk('Media'), href: '/admin/media', icon: icons.image, can: ['website.manage'] },
+            { label: tk('Branding'), href: '/admin/branding', icon: icons.tag, can: ['website.manage'] },
         ],
     },
     {
         title: tk('System'),
         items: [
-            { label: tk('Servers & modules'), href: '/admin/servers', icon: icons.cpu },
-            { label: tk('Settings'), href: '/admin/settings', icon: icons.cog },
-            { label: tk('Audit log'), href: '/admin/audit-log', icon: icons.shield },
+            { label: tk('Servers & modules'), href: '/admin/servers', icon: icons.cpu, can: ['servers.manage'] },
+            { label: tk('Settings'), href: '/admin/settings', icon: icons.cog, can: ['settings.manage'] },
+            {
+                label: tk('Staff & roles'),
+                href: '/admin/staff',
+                icon: icons.user,
+                also: ['/admin/roles'],
+                can: ['administrator'],
+            },
+            { label: tk('Audit log'), href: '/admin/audit-log', icon: icons.shield, can: ['audit.view'] },
         ],
     },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
     const t = useT();
+    const can = useCan();
+    const allowed: NavSection[] = sections
+        .map((section) => ({ ...section, items: section.items.filter((item) => !item.can || can(item.can)) }))
+        .filter((section) => section.items.length > 0);
 
     return (
-        <PanelLayout sections={sections} home="/admin" badge={t('Administration')}>
+        <PanelLayout sections={allowed} home="/admin" badge={t('Administration')}>
             {children}
         </PanelLayout>
     );

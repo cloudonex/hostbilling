@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react';
 import { DomainsTable, InvoicesTable, ServicesTable } from '@/components/Tables';
 import { Button, ButtonLink, Card, CardHeader, Field, Input, Modal, PageHeader, StatusBadge } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
+import { useCan } from '@/lib/access';
 import { formatDate, formatDateTime, toCents, useMoney } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { ClientProfile } from '@/pages/Admin/Clients/Form';
@@ -25,6 +26,7 @@ export default function Show({
     activity: Activity[];
 }) {
     const t = useT();
+    const can = useCan();
     const money = useMoney();
     const [crediting, setCrediting] = useState(false);
     const credit = useForm({ amount: '', description: '' });
@@ -61,13 +63,17 @@ export default function Show({
                 })}
                 actions={
                     <>
-                        <ButtonLink href={`/admin/clients/${client.uuid}/edit`} variant="secondary">
-                            {t('Edit')}
-                        </ButtonLink>
-                        <ButtonLink href={`/admin/domains/create?client=${client.uuid}`} variant="secondary">
-                            {t('Add domain')}
-                        </ButtonLink>
-                        {client.role !== 'admin' && (
+                        {can('clients.manage') && (
+                            <ButtonLink href={`/admin/clients/${client.uuid}/edit`} variant="secondary">
+                                {t('Edit')}
+                            </ButtonLink>
+                        )}
+                        {can('domains.manage') && (
+                            <ButtonLink href={`/admin/domains/create?client=${client.uuid}`} variant="secondary">
+                                {t('Add domain')}
+                            </ButtonLink>
+                        )}
+                        {can('clients.impersonate') && (
                             <Button
                                 variant="secondary"
                                 onClick={() => router.post(`/admin/clients/${client.uuid}/impersonation`)}
@@ -75,9 +81,11 @@ export default function Show({
                                 {t('Log in as client')}
                             </Button>
                         )}
-                        <ButtonLink href={`/admin/invoices/create?client=${client.uuid}`}>
-                            {t('New invoice')}
-                        </ButtonLink>
+                        {can('invoices.manage') && (
+                            <ButtonLink href={`/admin/invoices/create?client=${client.uuid}`}>
+                                {t('New invoice')}
+                            </ButtonLink>
+                        )}
                     </>
                 }
             />
@@ -103,9 +111,11 @@ export default function Show({
                             {t('Account credit')}
                         </p>
                         <p className="mt-1 text-2xl font-bold">{money(client.credit)}</p>
-                        <Button variant="secondary" size="sm" className="mt-3" onClick={() => setCrediting(true)}>
-                            {t('Adjust credit')}
-                        </Button>
+                        {can('clients.manage') && (
+                            <Button variant="secondary" size="sm" className="mt-3" onClick={() => setCrediting(true)}>
+                                {t('Adjust credit')}
+                            </Button>
+                        )}
                     </Card>
                     <Card className="p-5 text-sm">
                         <p className="text-xs font-semibold tracking-wide text-ink-500 uppercase">{t('Contact')}</p>

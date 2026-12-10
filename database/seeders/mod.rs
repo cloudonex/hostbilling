@@ -208,6 +208,7 @@ pub async fn database() -> laravel::Result<()> {
         email: "admin@example.com",
         password: "password",
         role: "admin",
+        staff_role_id: Some(crate::support::permissions::administrator_role().await?),
         email_verified_at: laravel::now(),
     })
     .await?;

@@ -22,6 +22,8 @@ pub struct User {
     pub role: String,
     #[default]
     pub status: String,
+    /// The staff member's role; clients have none.
+    pub staff_role_id: Option<i64>,
     pub company: Option<String>,
     pub phone: Option<String>,
     pub address1: Option<String>,
@@ -71,7 +73,13 @@ impl UserFactory {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
     }
 
+    /// A member of staff with the Administrator role.
     pub fn admin(self) -> Self {
-        self.state(|user, _| user.role("admin"))
+        self.state(|user, _| user.role("admin").staff_role_id(Some(1_i64)))
+    }
+
+    /// A member of staff with the given role.
+    pub fn staff(self, role_id: i64) -> Self {
+        self.state(move |user, _| user.role("admin").staff_role_id(Some(role_id)))
     }
 }

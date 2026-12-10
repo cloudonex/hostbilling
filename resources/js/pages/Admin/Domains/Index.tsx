@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import ListFilters from '@/components/ListFilters';
 import { ButtonLink, Card, Empty, PageHeader, Pagination, StatusBadge, Table, Td, Th } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
+import { useCan } from '@/lib/access';
 import { cycleAdjective, formatDate, useMoney } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { Meta } from '@/types';
@@ -25,6 +26,7 @@ type Row = {
 
 export default function Index({ domains, meta }: { domains: Row[]; meta: Meta }) {
     const t = useT();
+    const can = useCan();
     const money = useMoney();
     const soon = Date.now() + 30 * 86_400_000;
 
@@ -34,7 +36,9 @@ export default function Index({ domains, meta }: { domains: Row[]; meta: Meta })
             <PageHeader
                 title={t('Domains')}
                 description={t('Registered, transferred and manually tracked domains.')}
-                actions={<ButtonLink href="/admin/domains/create">{t('Add domain')}</ButtonLink>}
+                actions={
+                    can('domains.manage') && <ButtonLink href="/admin/domains/create">{t('Add domain')}</ButtonLink>
+                }
             />
             <Card>
                 <ListFilters

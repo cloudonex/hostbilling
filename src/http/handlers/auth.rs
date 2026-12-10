@@ -5,11 +5,11 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::session::Session;
-use laravel::validation::ValidRequest;
+use laravel::validation::{ValidRequest, invalid};
 
 use crate::http::handlers::impersonation;
 use crate::models::User;
-use crate::support::audit;
+use crate::support::{audit, i18n};
 
 #[laravel::auth::page(login)]
 pub async fn login() -> Page {
@@ -47,6 +47,11 @@ pub async fn authenticate(auth: Auth<User>, login: ValidRequest<Login>) -> larav
     };
 
     rate_limit::clear(&key).await?;
+
+    if user.is_admin() && user.status != "active" {
+        auth.logout().await?;
+        invalid!(email => i18n::t("This staff account is switched off. Ask an administrator to switch it back on."));
+    }
 
     if user.is_admin() {
         // The audit middleware only knows who made a request once they are signed in, so staff sign-ins are

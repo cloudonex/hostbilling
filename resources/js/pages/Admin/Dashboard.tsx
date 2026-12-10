@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 
 import { Button, Card, CardHeader, Empty, Stat, StatusBadge, Table, Td, Th } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
+import { useCan } from '@/lib/access';
 import { formatDate, formatDateTime, useMoney } from '@/lib/format';
 import { tk, useT } from '@/lib/i18n';
 
@@ -49,17 +50,21 @@ const ATTENTION_LABEL = {
 export default function Dashboard({
     stats,
     revenue,
+    finances,
     orders,
     attention,
     activity,
 }: {
     stats: Stats;
     revenue: { day: string; amount: number }[];
+    /** Revenue figures are only for staff who may see invoices. */
+    finances: boolean;
     orders: OrderRow[];
     attention: Attention[];
     activity: Activity[];
 }) {
     const t = useT();
+    const can = useCan();
     const money = useMoney();
     const max = Math.max(1, ...revenue.map((day) => day.amount));
     const total30 = revenue.reduce((sum, day) => sum + day.amount, 0);
@@ -76,36 +81,42 @@ export default function Dashboard({
                     <h1 className="text-2xl font-bold tracking-tight">{t('Dashboard')}</h1>
                     <p className="mt-1 text-sm text-ink-500">{t('Your business at a glance.')}</p>
                 </div>
-                <Button variant="secondary" onClick={() => router.post('/admin/billing-run')}>
-                    {t('Run billing now')}
-                </Button>
+                {can('invoices.manage') && (
+                    <Button variant="secondary" onClick={() => router.post('/admin/billing-run')}>
+                        {t('Run billing now')}
+                    </Button>
+                )}
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <Stat
-                    label={t('Revenue this month')}
-                    value={money(stats.month_revenue)}
-                    hint={
-                        change === null
-                            ? t('No revenue last month')
-                            : t(':change% vs last month', { change: `${change >= 0 ? '+' : ''}${change}` })
-                    }
-                    tone="good"
-                />
-                <Stat
-                    label={t('Monthly recurring')}
-                    value={money(stats.mrr)}
-                    hint={t(':count active services', { count: stats.active_services })}
-                />
-                <Stat
-                    label={t('Unpaid invoices')}
-                    value={money(stats.unpaid_total)}
-                    hint={t(':unpaid unpaid · :overdue overdue', {
-                        unpaid: stats.unpaid_invoices,
-                        overdue: stats.overdue_invoices,
-                    })}
-                    tone={stats.overdue_invoices > 0 ? 'warn' : 'default'}
-                />
+                {finances && (
+                    <>
+                        <Stat
+                            label={t('Revenue this month')}
+                            value={money(stats.month_revenue)}
+                            hint={
+                                change === null
+                                    ? t('No revenue last month')
+                                    : t(':change% vs last month', { change: `${change >= 0 ? '+' : ''}${change}` })
+                            }
+                            tone="good"
+                        />
+                        <Stat
+                            label={t('Monthly recurring')}
+                            value={money(stats.mrr)}
+                            hint={t(':count active services', { count: stats.active_services })}
+                        />
+                        <Stat
+                            label={t('Unpaid invoices')}
+                            value={money(stats.unpaid_total)}
+                            hint={t(':unpaid unpaid · :overdue overdue', {
+                                unpaid: stats.unpaid_invoices,
+                                overdue: stats.overdue_invoices,
+                            })}
+                            tone={stats.overdue_invoices > 0 ? 'warn' : 'default'}
+                        />
+                    </>
+                )}
                 <Stat
                     label={t('Clients')}
                     value={stats.clients}
@@ -114,22 +125,24 @@ export default function Dashboard({
             </div>
 
             <div className="mt-6 grid gap-6 xl:grid-cols-3">
-                <Card className="xl:col-span-2">
-                    <CardHeader title={t('Revenue, last 30 days')} description={money(total30)} />
-                    <div className="flex h-48 items-end gap-1 px-5 pt-4 pb-5">
-                        {revenue.map((day) => (
-                            <div key={day.day} className="group relative flex h-full flex-1 items-end">
-                                <div
-                                    className="w-full rounded-t bg-brand-500/80 transition group-hover:bg-brand-600"
-                                    style={{ height: `${Math.max(2, (day.amount / max) * 100)}%` }}
-                                />
-                                <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded bg-ink-900 px-2 py-1 text-xs whitespace-nowrap text-white group-hover:block">
-                                    {formatDate(day.day)} · {money(day.amount)}
+                {finances && (
+                    <Card className="xl:col-span-2">
+                        <CardHeader title={t('Revenue, last 30 days')} description={money(total30)} />
+                        <div className="flex h-48 items-end gap-1 px-5 pt-4 pb-5">
+                            {revenue.map((day) => (
+                                <div key={day.day} className="group relative flex h-full flex-1 items-end">
+                                    <div
+                                        className="w-full rounded-t bg-brand-500/80 transition group-hover:bg-brand-600"
+                                        style={{ height: `${Math.max(2, (day.amount / max) * 100)}%` }}
+                                    />
+                                    <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded bg-ink-900 px-2 py-1 text-xs whitespace-nowrap text-white group-hover:block">
+                                        {formatDate(day.day)} · {money(day.amount)}
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
-                    </div>
-                </Card>
+                            ))}
+                        </div>
+                    </Card>
+                )}
 
                 <Card>
                     <CardHeader

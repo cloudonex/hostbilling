@@ -10,7 +10,8 @@ import { useT } from '@/lib/i18n';
 import type { SharedProps } from '@/types';
 
 /** `label` and `title` are translation keys (mark them with tk()); they are translated when shown. */
-export type NavItem = { label: string; href: string; icon: ReactNode; exact?: boolean };
+/** `also` lists other sections of the panel the item covers. */
+export type NavItem = { label: string; href: string; icon: ReactNode; exact?: boolean; also?: string[] };
 export type NavSection = { title?: string; items: NavItem[] };
 
 export default function PanelLayout({
@@ -30,8 +31,9 @@ export default function PanelLayout({
     const [open, setOpen] = useState(false);
     const path = url.split('?')[0];
 
+    const under = (href: string) => path === href || path.startsWith(`${href}/`);
     const isActive = (item: NavItem) =>
-        item.exact ? path === item.href : path === item.href || path.startsWith(`${item.href}/`);
+        item.exact ? path === item.href : under(item.href) || (item.also ?? []).some(under);
 
     const nav = (
         <nav className="flex flex-col gap-6 px-3 py-4">

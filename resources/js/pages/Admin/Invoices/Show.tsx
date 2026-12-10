@@ -5,6 +5,7 @@ import InvoiceDocument, { type Party } from '@/components/InvoiceDocument';
 import MarkdownEditor from '@/components/MarkdownEditor';
 import { Button, ButtonLink, Card, CardHeader, Field, Input, Select } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
+import { useCan } from '@/lib/access';
 import { fromCents, toCents, useMoney } from '@/lib/format';
 import { tk, useT } from '@/lib/i18n';
 import type { Invoice, InvoiceItem, PaymentRow } from '@/types';
@@ -21,6 +22,7 @@ type Props = {
 
 function ShowPage({ invoice, items, payments, balance, company, client, notes }: Props) {
     const t = useT();
+    const can = useCan();
     const money = useMoney();
     const details = useForm({ status: invoice.status, due_date: invoice.due_date, notes: invoice.notes ?? '' });
     const payment = useForm({ amount: fromCents(balance), gateway: 'bank', reference: '', fee: '', notes: '' });
@@ -57,7 +59,7 @@ function ShowPage({ invoice, items, payments, balance, company, client, notes }:
                     >
                         {t('View client')}
                     </Link>
-                    {invoice.status === 'unpaid' && (
+                    {can('invoices.manage') && invoice.status === 'unpaid' && (
                         <Button
                             variant="secondary"
                             size="sm"
@@ -86,7 +88,7 @@ function ShowPage({ invoice, items, payments, balance, company, client, notes }:
                     notes={notes}
                 />
                 <div className="space-y-6 print:hidden">
-                    {invoice.status !== 'cancelled' && balance > 0 && (
+                    {can('invoices.manage') && invoice.status !== 'cancelled' && balance > 0 && (
                         <Card>
                             <CardHeader
                                 title={t('Record payment')}
@@ -135,40 +137,47 @@ function ShowPage({ invoice, items, payments, balance, company, client, notes }:
                             </form>
                         </Card>
                     )}
-                    <Card>
-                        <CardHeader title={t('Invoice settings')} />
-                        <form onSubmit={saveDetails} className="space-y-3 p-5">
-                            <Field label={t('Status')} error={details.errors.status}>
-                                <Select
-                                    value={details.data.status}
-                                    onChange={(e) => details.setData('status', e.target.value)}
+                    {can('invoices.manage') && (
+                        <Card>
+                            <CardHeader title={t('Invoice settings')} />
+                            <form onSubmit={saveDetails} className="space-y-3 p-5">
+                                <Field label={t('Status')} error={details.errors.status}>
+                                    <Select
+                                        value={details.data.status}
+                                        onChange={(e) => details.setData('status', e.target.value)}
+                                    >
+                                        {[tk('unpaid'), tk('paid'), tk('cancelled'), tk('refunded')].map((status) => (
+                                            <option key={status} value={status}>
+                                                {t(status)}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                </Field>
+                                <Field label={t('Due date')} error={details.errors.due_date}>
+                                    <Input
+                                        type="date"
+                                        value={details.data.due_date}
+                                        onChange={(e) => details.setData('due_date', e.target.value)}
+                                    />
+                                </Field>
+                                <Field group label={t('Notes')}>
+                                    <MarkdownEditor
+                                        compact
+                                        value={details.data.notes}
+                                        onChange={(value) => details.setData('notes', value)}
+                                    />
+                                </Field>
+                                <Button
+                                    type="submit"
+                                    variant="secondary"
+                                    className="w-full"
+                                    disabled={details.processing}
                                 >
-                                    {[tk('unpaid'), tk('paid'), tk('cancelled'), tk('refunded')].map((status) => (
-                                        <option key={status} value={status}>
-                                            {t(status)}
-                                        </option>
-                                    ))}
-                                </Select>
-                            </Field>
-                            <Field label={t('Due date')} error={details.errors.due_date}>
-                                <Input
-                                    type="date"
-                                    value={details.data.due_date}
-                                    onChange={(e) => details.setData('due_date', e.target.value)}
-                                />
-                            </Field>
-                            <Field group label={t('Notes')}>
-                                <MarkdownEditor
-                                    compact
-                                    value={details.data.notes}
-                                    onChange={(value) => details.setData('notes', value)}
-                                />
-                            </Field>
-                            <Button type="submit" variant="secondary" className="w-full" disabled={details.processing}>
-                                {t('Save')}
-                            </Button>
-                        </form>
-                    </Card>
+                                    {t('Save')}
+                                </Button>
+                            </form>
+                        </Card>
+                    )}
                 </div>
             </div>
         </AdminLayout>

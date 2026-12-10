@@ -144,6 +144,11 @@ pub fn describe(method: &str, path: &str) -> (&'static str, &'static str) {
         ("PUT", "/admin/settings") => ("settings.updated", tk("Updated settings")),
         ("PUT", "/admin/settings/localisation") => ("settings.languages_updated", tk("Updated language settings")),
         ("PUT", "/admin/settings/tax") => ("settings.tax_updated", tk("Updated tax settings")),
+        ("POST", "/admin/staff") => ("staff.created", tk("Added a member of staff")),
+        ("PUT", "/admin/staff/{id}") => ("staff.updated", tk("Updated a member of staff")),
+        ("POST", "/admin/roles") => ("role.created", tk("Created a role")),
+        ("PUT", "/admin/roles/{id}") => ("role.updated", tk("Updated a role")),
+        ("DELETE", "/admin/roles/{id}") => ("role.deleted", tk("Deleted a role")),
 
         // In the client area or the store, while signed in as a client.
         ("POST", "/client/services/{id}/cancellation") => {

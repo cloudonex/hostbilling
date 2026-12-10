@@ -9,7 +9,7 @@ use laravel::prelude::*;
 
 use crate::config::setup::Setup;
 use crate::models::User;
-use crate::support::i18n;
+use crate::support::{i18n, permissions};
 
 /// Tokens shorter than this are refused, so a placeholder value can't open setup.
 const MIN_TOKEN: usize = 24;
@@ -39,11 +39,13 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     open(&token).await?;
 
+    let administrator = permissions::administrator_role().await?;
     let user = create!(User {
         name: &form.name,
         email: &form.email,
         password: &form.password,
         role: "admin",
+        staff_role_id: Some(administrator),
     })
     .await?;
     auth.login(&user).await?;

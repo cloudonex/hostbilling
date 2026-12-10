@@ -49,7 +49,7 @@ pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<Page> {
             (SELECT COALESCE(SUM(total - amount_paid), 0) FROM invoices i WHERE i.user_id = u.id AND i.status = 'unpaid')::bigint AS unpaid
          FROM users u
          WHERE ({search}::text IS NULL OR u.name ILIKE {search} OR u.email ILIKE {search} OR u.company ILIKE {search})
-           AND ({status}::text IS NULL OR u.status = {status} OR u.role = {status})
+           AND u.role = 'client' AND ({status}::text IS NULL OR u.status = {status})
          ORDER BY u.id DESC LIMIT {limit} OFFSET {offset}"
     )
     .select_as::<ClientRow>()
@@ -57,7 +57,7 @@ pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<Page> {
     let total: i64 = db::query!(
         "SELECT COUNT(*) FROM users u
          WHERE ({search}::text IS NULL OR u.name ILIKE {search} OR u.email ILIKE {search} OR u.company ILIKE {search})
-           AND ({status}::text IS NULL OR u.status = {status} OR u.role = {status})"
+           AND u.role = 'client' AND ({status}::text IS NULL OR u.status = {status})"
     )
     .scalar()
     .await?
@@ -80,8 +80,6 @@ pub struct ClientForm {
     #[validate(required, email, max_length(255))]
     pub email: String,
     pub password: Option<Password>,
-    #[validate(required, one_of("client", "admin"))]
-    pub role: String,
     #[validate(required, one_of("active", "inactive", "closed"))]
     pub status: String,
     #[validate(max_length(255))]
@@ -127,7 +125,6 @@ pub async fn store(Valid(form): Valid<ClientForm>) -> laravel::Result<Redirect> 
         name: &form.name,
         email: &form.email,
         password: &password,
-        role: form.role.clone(),
         status: form.status.clone(),
         company: form.company.clone(),
         phone: form.phone.clone(),
@@ -201,7 +198,6 @@ pub async fn update(Params(key): Params<Uuid>, Valid(form): Valid<ClientForm>) -
     update!(user {
         name: form.name,
         email: form.email,
-        role: form.role,
         status: form.status,
         company: form.company,
         phone: form.phone,
