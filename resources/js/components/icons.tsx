@@ -8,6 +8,24 @@ const base = {
 };
 
 export const icons = {
+    book: (
+        <svg {...base}>
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" />
+            <path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M8 7h8M8 11h6" />
+        </svg>
+    ),
+    rocket: (
+        <svg {...base}>
+            <path d="M12 15 9 12c1.5-4.5 4.5-8 11-9-1 6.5-4.5 9.5-9 11Z" />
+            <path d="M9 12H5l2-4h4.5M12 15v4l4-2v-4.5M6 17c-1.5.5-2 2.5-2 3 .5 0 2.5-.5 3-2" />
+        </svg>
+    ),
+    mail: (
+        <svg {...base}>
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="m3.5 6.5 8.5 6 8.5-6" />
+        </svg>
+    ),
     support: (
         <svg {...base}>
             <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l.9-4.6A8 8 0 1 1 21 12Z" />

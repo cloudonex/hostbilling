@@ -98,6 +98,9 @@ pub const PAGE: &[Field] = &[
     Field::Blocks("blocks"),
 ];
 pub const ANNOUNCEMENT: &[Field] = &[Field::Text("title", 255), Field::Markdown("body")];
+pub const HELP_CATEGORY: &[Field] = &[Field::Text("name", 120), Field::Text("description", 255)];
+pub const HELP_SECTION: &[Field] = &[Field::Text("name", 120)];
+pub const HELP_ARTICLE: &[Field] = &[Field::Text("title", 200), Field::Markdown("body")];
 
 /// The longest markdown text kept, in characters: room for a long guide.
 pub const MARKDOWN_LIMIT: usize = 100_000;
@@ -131,6 +134,9 @@ pub async fn saved(table: &str, id: i64) -> laravel::Result<Value> {
         "product_groups" => laravel::db::query!("SELECT translations FROM product_groups WHERE id = {id}"),
         "pages" => laravel::db::query!("SELECT translations FROM pages WHERE id = {id}"),
         "announcements" => laravel::db::query!("SELECT translations FROM announcements WHERE id = {id}"),
+        "help_categories" => laravel::db::query!("SELECT translations FROM help_categories WHERE id = {id}"),
+        "help_sections" => laravel::db::query!("SELECT translations FROM help_sections WHERE id = {id}"),
+        "help_articles" => laravel::db::query!("SELECT translations FROM help_articles WHERE id = {id}"),
         _ => return Ok(Value::Null),
     };
     let value: Option<Value> = sql.scalar().await?;

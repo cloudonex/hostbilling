@@ -1,6 +1,7 @@
 pub mod activity;
 pub mod affiliates;
 pub mod cart;
+pub mod help;
 pub mod invoices;
 pub mod licenses;
 pub mod media;

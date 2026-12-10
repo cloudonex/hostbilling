@@ -266,6 +266,7 @@ pub async fn default_items(location: &str) -> laravel::Result<Vec<Item>> {
         group_items()
             .chain([item("link", None, Some("/domains"), Some(tk("Domains")))])
             .chain(page_items())
+            .chain([item("link", None, Some("/help"), Some(tk("Help")))])
             .collect()
     } else {
         let mut hosting = item("heading", None, None, Some(tk("Hosting")));
@@ -274,7 +275,10 @@ pub async fn default_items(location: &str) -> laravel::Result<Vec<Item>> {
             .collect();
         let mut company = item("heading", None, None, Some(tk("Company")));
         company.children = page_items()
-            .chain([item("link", None, Some("/announcements"), Some(tk("Announcements")))])
+            .chain([
+                item("link", None, Some("/announcements"), Some(tk("Announcements"))),
+                item("link", None, Some("/help"), Some(tk("Help centre"))),
+            ])
             .collect();
         vec![hosting, company]
     })

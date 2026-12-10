@@ -207,3 +207,24 @@ pub async fn media_key(id: i64) -> laravel::Result<Uuid> {
     let key: Option<Uuid> = db::query!("SELECT uuid FROM media WHERE id = {id}").scalar().await?;
     key.or_abort(404)
 }
+
+pub async fn help_category(key: Uuid) -> laravel::Result<i64> {
+    let id: Option<i64> = db::query!("SELECT id FROM help_categories WHERE uuid = {key}")
+        .scalar()
+        .await?;
+    id.or_abort(404)
+}
+
+pub async fn help_section(key: Uuid) -> laravel::Result<i64> {
+    let id: Option<i64> = db::query!("SELECT id FROM help_sections WHERE uuid = {key}")
+        .scalar()
+        .await?;
+    id.or_abort(404)
+}
+
+pub async fn help_article(key: Uuid) -> laravel::Result<i64> {
+    let id: Option<i64> = db::query!("SELECT id FROM help_articles WHERE uuid = {key}")
+        .scalar()
+        .await?;
+    id.or_abort(404)
+}

@@ -2,10 +2,11 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 
 import { MessageFields, PriorityBadge, TicketThread } from '@/components/TicketThread';
-import { Button, Card, CardHeader, cx, Field, PageHeader, Select, StatusBadge } from '@/components/ui';
+import { Button, Card, CardHeader, cx, Field, Input, PageHeader, Select, StatusBadge } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
 import { useCan } from '@/lib/access';
 import { formatDateTime } from '@/lib/format';
+import { articleUrl, type HelpListed, useHelpSuggestions } from '@/lib/help';
 import { useT } from '@/lib/i18n';
 import { type Department, type Message, PRIORITIES, type Related, STATUSES, type Ticket } from '@/lib/tickets';
 
@@ -190,11 +191,14 @@ function ReplyForm({
         });
     }
 
+    function append(text: string) {
+        form.setData('message', form.data.message ? `${form.data.message}\n\n${text}` : text);
+    }
+
     function insert(key: string) {
         const reply = canned.find((option) => option.uuid === key);
         if (!reply) return;
-        const body = reply.body.replaceAll('{client}', client.name.split(' ')[0] ?? client.name);
-        form.setData('message', form.data.message ? `${form.data.message}\n\n${body}` : body);
+        append(reply.body.replaceAll('{client}', client.name.split(' ')[0] ?? client.name));
     }
 
     return (
@@ -237,21 +241,25 @@ function ReplyForm({
                     maxMb={maxMb}
                     label={note ? t('Note for the staff') : t('Your reply')}
                     tools={
-                        !note &&
-                        canned.length > 0 && (
-                            <Select
-                                aria-label={t('Insert a canned reply')}
-                                className="h-8 !w-56 text-xs"
-                                value=""
-                                onChange={(e) => insert(e.target.value)}
-                            >
-                                <option value="">{t('Insert a canned reply…')}</option>
-                                {canned.map((reply) => (
-                                    <option key={reply.uuid} value={reply.uuid}>
-                                        {reply.title}
-                                    </option>
-                                ))}
-                            </Select>
+                        !note && (
+                            <>
+                                {canned.length > 0 && (
+                                    <Select
+                                        aria-label={t('Insert a canned reply')}
+                                        className="h-8 !w-56 text-xs"
+                                        value=""
+                                        onChange={(e) => insert(e.target.value)}
+                                    >
+                                        <option value="">{t('Insert a canned reply…')}</option>
+                                        {canned.map((reply) => (
+                                            <option key={reply.uuid} value={reply.uuid}>
+                                                {reply.title}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                )}
+                                <ArticleLinkPicker onPick={append} />
+                            </>
                         )
                     }
                 />
@@ -369,5 +377,58 @@ function Row({ label, error, children }: { label: string; error?: string; childr
         <Field label={label} error={error}>
             {children}
         </Field>
+    );
+}
+
+/** Finds a help centre article and adds its link to the reply. */
+function ArticleLinkPicker({ onPick }: { onPick: (text: string) => void }) {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+    const [query, setQuery] = useState('');
+    const { results, loading } = useHelpSuggestions(query, 2);
+
+    function pick(article: HelpListed) {
+        onPick(`${article.title}: ${window.location.origin}${articleUrl(article.slug)}`);
+        setOpen(false);
+        setQuery('');
+    }
+
+    return (
+        <div className="relative">
+            <Button type="button" variant="secondary" size="sm" className="h-8 text-xs" onClick={() => setOpen(!open)}>
+                {t('Link an article')}
+            </Button>
+            {open && (
+                <div className="absolute bottom-full z-20 mb-2 w-80 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+                    <Input
+                        autoFocus
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
+                        placeholder={t('Search the help centre')}
+                        className="h-9 text-sm"
+                    />
+                    <ul className="mt-2 max-h-64 overflow-y-auto">
+                        {results.map((article) => (
+                            <li key={article.slug}>
+                                <button
+                                    type="button"
+                                    onClick={() => pick(article)}
+                                    className="block w-full rounded-lg px-2 py-1.5 text-start text-sm hover:bg-slate-50"
+                                >
+                                    <span className="block font-medium">{article.title}</span>
+                                    <span className="block text-xs text-ink-500">
+                                        {article.category} › {article.section}
+                                    </span>
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                    {query.trim().length >= 2 && !loading && results.length === 0 && (
+                        <p className="px-2 py-1.5 text-xs text-ink-500">{t('No articles match')}</p>
+                    )}
+                </div>
+            )}
+        </div>
     );
 }

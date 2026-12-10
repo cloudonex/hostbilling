@@ -45,6 +45,7 @@ pub const GROUPS: &[(&str, &[(&str, &str)])] = &[
                 "support.manage",
                 tk("Manage departments, canned replies and support settings"),
             ),
+            ("help.manage", tk("Write help centre articles")),
         ],
     ),
     (
@@ -167,10 +168,13 @@ pub fn required(method: &str, path: &str) -> Needs {
         "tickets" if path.ends_with("/create") => Needs::Any(&["tickets.manage"]),
         "tickets" => either(&["tickets.view"], &["tickets.manage"]),
         "ticket-departments" | "canned-replies" | "support-settings" => Needs::Any(&["support.manage"]),
+        "help-articles" | "help-categories" | "help-sections" => Needs::Any(&["help.manage"]),
+        // Article writers can add pictures.
+        "media" if method == "POST" && path == "/media" => Needs::Any(&["website.manage", "help.manage"]),
         "products" | "groups" | "tlds" | "coupons" => Needs::Any(&["catalog.manage"]),
         "pages" | "announcements" | "media" | "menus" | "branding" | "content" => Needs::Any(&["website.manage"]),
         // Pickers for images in products, pages and branding.
-        "media-library" => Needs::Any(&["website.manage", "catalog.manage", "settings.manage"]),
+        "media-library" => Needs::Any(&["website.manage", "catalog.manage", "settings.manage", "help.manage"]),
         "servers" => Needs::Any(&["servers.manage"]),
         "settings" => Needs::Any(&["settings.manage"]),
         "audit-log" => Needs::Any(&["audit.view"]),

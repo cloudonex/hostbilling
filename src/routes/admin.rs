@@ -3,8 +3,9 @@ use laravel::prelude::*;
 
 use crate::http::handlers::admin::{
     affiliates, announcements, audit_logs, billing_runs, branding, canned_replies, catalog, clients, dashboard,
-    domains, invoice_pdfs, invoices, localisation, media, media_library, menus, orders, pages, quote_pdfs, quotes,
-    roles, servers, services, settings, staff, support_settings, tax_settings, ticket_departments, tickets,
+    domains, help_articles, help_categories, help_sections, invoice_pdfs, invoices, localisation, media, media_library,
+    menus, orders, pages, quote_pdfs, quotes, roles, servers, services, settings, staff, support_settings,
+    tax_settings, ticket_departments, tickets,
 };
 
 pub fn routes(route: &mut Router) {
@@ -141,6 +142,20 @@ pub fn routes(route: &mut Router) {
     route.post("/canned-replies", canned_replies::store);
     route.put("/canned-replies/{reply}", canned_replies::update);
     route.delete("/canned-replies/{reply}", canned_replies::destroy);
+
+    route.get("/help-articles", help_articles::index);
+    route.get("/help-articles/create", help_articles::create);
+    route.post("/help-articles", help_articles::store);
+    route.get("/help-articles/{article}/edit", help_articles::edit);
+    route.put("/help-articles/{article}", help_articles::update);
+    route.delete("/help-articles/{article}", help_articles::destroy);
+    route.get("/help-categories", help_categories::index);
+    route.post("/help-categories", help_categories::store);
+    route.put("/help-categories/{category}", help_categories::update);
+    route.delete("/help-categories/{category}", help_categories::destroy);
+    route.post("/help-sections", help_sections::store);
+    route.put("/help-sections/{section}", help_sections::update);
+    route.delete("/help-sections/{section}", help_sections::destroy);
 
     route.get("/staff", staff::index);
     route.get("/staff/create", staff::create);

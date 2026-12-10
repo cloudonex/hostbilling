@@ -41,6 +41,13 @@ const sections: (Omit<NavSection, 'items'> & { items: (NavItem & { can?: Ability
                 icon: icons.menu,
                 can: ['support.manage'],
             },
+            {
+                label: tk('Help centre'),
+                href: '/admin/help-articles',
+                also: ['/admin/help-categories'],
+                icon: icons.book,
+                can: ['help.manage'],
+            },
         ],
     },
     {

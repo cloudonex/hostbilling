@@ -155,6 +155,15 @@ pub fn describe(method: &str, path: &str) -> (&'static str, &'static str) {
         ("POST", "/admin/canned-replies") => ("canned_reply.created", tk("Added a canned reply")),
         ("PUT", "/admin/canned-replies/{id}") => ("canned_reply.updated", tk("Updated a canned reply")),
         ("DELETE", "/admin/canned-replies/{id}") => ("canned_reply.deleted", tk("Deleted a canned reply")),
+        ("POST", "/admin/help-articles") => ("help_article.created", tk("Added a help article")),
+        ("PUT", "/admin/help-articles/{id}") => ("help_article.updated", tk("Updated a help article")),
+        ("DELETE", "/admin/help-articles/{id}") => ("help_article.deleted", tk("Deleted a help article")),
+        ("POST", "/admin/help-categories") => ("help_category.created", tk("Added a help centre category")),
+        ("PUT", "/admin/help-categories/{id}") => ("help_category.updated", tk("Updated a help centre category")),
+        ("DELETE", "/admin/help-categories/{id}") => ("help_category.deleted", tk("Deleted a help centre category")),
+        ("POST", "/admin/help-sections") => ("help_section.created", tk("Added a help centre section")),
+        ("PUT", "/admin/help-sections/{id}") => ("help_section.updated", tk("Updated a help centre section")),
+        ("DELETE", "/admin/help-sections/{id}") => ("help_section.deleted", tk("Deleted a help centre section")),
         ("POST", "/admin/staff") => ("staff.created", tk("Added a member of staff")),
         ("PUT", "/admin/staff/{id}") => ("staff.updated", tk("Updated a member of staff")),
         ("POST", "/admin/roles") => ("role.created", tk("Created a role")),
@@ -185,6 +194,7 @@ pub fn describe(method: &str, path: &str) -> (&'static str, &'static str) {
         ("POST", "/cart/{id}/coupon") => ("cart.coupon_applied", tk("Applied a coupon")),
         ("DELETE", "/cart/{id}/coupon") => ("cart.coupon_removed", tk("Removed a coupon")),
         ("POST", "/cart/{id}/checkout") => ("cart.checkout", tk("Placed an order")),
+        ("POST", "/help/articles/{id}/votes") => ("help.voted", tk("Rated a help article")),
 
         _ => ("other", tk("Made a change")),
     }

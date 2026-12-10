@@ -169,7 +169,7 @@ export default function Index({
                                     <Td>
                                         <PriorityBadge priority={ticket.priority} />
                                     </Td>
-                                    <Td className={ticket.assignee ? '' : 'text-ink-400'}>
+                                    <Td className={ticket.assignee ? '' : 'text-slate-400'}>
                                         {ticket.assignee ?? t('Unassigned')}
                                     </Td>
                                     <Td className="text-ink-500">{formatDateTime(ticket.last_reply_at)}</Td>

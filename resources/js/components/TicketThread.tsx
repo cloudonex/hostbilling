@@ -53,7 +53,7 @@ export function TicketThread({
                                 {formatDateTime(message.created_at)}
                             </time>
                         </div>
-                        <div className="text-sm leading-relaxed break-words whitespace-pre-wrap text-ink-800">
+                        <div className="text-sm leading-relaxed break-words whitespace-pre-wrap text-ink-900">
                             {message.body}
                         </div>
                         {message.attachments.length > 0 && (
@@ -66,7 +66,7 @@ export function TicketThread({
                                         >
                                             <span className="size-3.5">{icons.paperclip}</span>
                                             {attachment.name}
-                                            <span className="text-ink-400">{fileSize(attachment.size)}</span>
+                                            <span className="text-slate-400">{fileSize(attachment.size)}</span>
                                         </a>
                                     </li>
                                 ))}
@@ -153,7 +153,7 @@ export function MessageFields({
                             key={`${file.name}-${index}`}
                             className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-2.5 py-1 text-xs"
                         >
-                            {file.name} <span className="text-ink-400">{fileSize(file.size)}</span>
+                            {file.name} <span className="text-slate-400">{fileSize(file.size)}</span>
                             <button
                                 type="button"
                                 aria-label={t('Remove :name', { name: file.name })}

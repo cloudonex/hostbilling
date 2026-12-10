@@ -3,8 +3,8 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, cart_coupons, cart_domains, cart_items, carts, checkouts, domains, impersonation, locale, payments, setup,
-    site,
+    auth, cart_coupons, cart_domains, cart_items, carts, checkouts, domains, help, help_suggestions, help_votes,
+    impersonation, locale, payments, setup, site,
 };
 use crate::http::middleware::{require_admin, track_affiliate};
 
@@ -16,6 +16,17 @@ pub fn routes(route: &mut Router) {
         route.get("/domains", domains::index);
         route.get("/announcements", site::announcements);
         route.get("/announcements/{announcement}", site::announcement);
+
+        route.get("/help", help::index);
+        route.get("/help/search", help::search);
+        route
+            .get("/help/suggestions", help_suggestions::index)
+            .middleware(Throttle::per_minute(60).bucket("help-suggestions"));
+        route.get("/help/categories/{category}", help::category);
+        route.get("/help/articles/{article}", help::article);
+        route
+            .post("/help/articles/{article}/votes", help_votes::store)
+            .middleware(Throttle::per_minute(20).bucket("help-votes"));
 
         route.get("/order/{product}", carts::order);
         route.get("/cart", carts::current);
