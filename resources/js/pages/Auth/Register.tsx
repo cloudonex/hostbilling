@@ -1,13 +1,23 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
+import { CountrySelect, StateInput } from '@/components/RegionFields';
 import { Button, Field, Input } from '@/components/ui';
 import AuthLayout from '@/layouts/AuthLayout';
 import { useT } from '@/lib/i18n';
+import { STATES } from '@/lib/regions';
 
 export default function Register() {
     const t = useT();
-    const form = useForm({ name: '', email: '', company: '', country: '', password: '', password_confirmation: '' });
+    const form = useForm({
+        name: '',
+        email: '',
+        company: '',
+        country: '',
+        state: '',
+        password: '',
+        password_confirmation: '',
+    });
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -44,18 +54,25 @@ export default function Register() {
                         onChange={(e) => form.setData('email', e.target.value)}
                     />
                 </Field>
-                <div className="grid grid-cols-3 gap-3">
-                    <Field label={t('Company')} className="col-span-2" error={form.errors.company}>
-                        <Input value={form.data.company} onChange={(e) => form.setData('company', e.target.value)} />
-                    </Field>
+                <Field label={t('Company')} error={form.errors.company}>
+                    <Input value={form.data.company} onChange={(e) => form.setData('company', e.target.value)} />
+                </Field>
+                <div className={STATES[form.data.country] ? 'grid grid-cols-2 gap-3' : ''}>
                     <Field label={t('Country')} error={form.errors.country}>
-                        <Input
-                            maxLength={2}
-                            placeholder="US"
+                        <CountrySelect
                             value={form.data.country}
-                            onChange={(e) => form.setData('country', e.target.value)}
+                            onChange={(country) => form.setData({ ...form.data, country, state: '' })}
                         />
                     </Field>
+                    {STATES[form.data.country] && (
+                        <Field label={t('State / province')} error={form.errors.state}>
+                            <StateInput
+                                country={form.data.country}
+                                value={form.data.state}
+                                onChange={(state) => form.setData('state', state)}
+                            />
+                        </Field>
+                    )}
                 </div>
                 <Field label={t('Password')} error={form.errors.password}>
                     <Input

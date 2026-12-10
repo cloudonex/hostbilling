@@ -6,6 +6,7 @@ import { tk, useT } from '@/lib/i18n';
 export const SETTINGS_TABS = [
     { id: 'general', label: tk('General') },
     { id: 'billing', label: tk('Billing') },
+    { id: 'tax', label: tk('Tax') },
     { id: 'payments', label: tk('Payments') },
     { id: 'affiliates', label: tk('Affiliates') },
     { id: 'domains', label: tk('Domains') },
@@ -14,8 +15,14 @@ export const SETTINGS_TABS = [
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number]['id'];
 
+/** Tabs with a page and form of their own. */
+const OWN_PAGES: Partial<Record<SettingsTab, string>> = {
+    tax: '/admin/settings/tax',
+    languages: '/admin/settings/localisation',
+};
+
 /**
- * The settings tabs. Languages has a page and form of its own, so it is always a link; the other tabs share one
+ * The settings tabs. Tax and Languages have pages and forms of their own, so they are always links; the other tabs share one
  * form on /admin/settings and switch in place there through `onSelect`, keeping unsaved edits on other tabs.
  */
 export default function SettingsTabs({
@@ -48,7 +55,8 @@ export default function SettingsTabs({
                     </>
                 );
 
-                if (onSelect && tab.id !== 'languages') {
+                const page = OWN_PAGES[tab.id];
+                if (onSelect && !page) {
                     return (
                         <button
                             key={tab.id}
@@ -62,7 +70,7 @@ export default function SettingsTabs({
                     );
                 }
 
-                const href = tab.id === 'languages' ? '/admin/settings/localisation' : `/admin/settings?tab=${tab.id}`;
+                const href = page ?? `/admin/settings?tab=${tab.id}`;
                 return (
                     <Link key={tab.id} href={href} aria-current={selected ? 'page' : undefined} className={className}>
                         {label}

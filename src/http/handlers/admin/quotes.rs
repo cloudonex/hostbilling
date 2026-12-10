@@ -105,12 +105,11 @@ pub async fn store(Valid(form): Valid<QuoteForm>) -> laravel::Result<Redirect> {
 
     let settings = settings::get().await?;
     let placeholder = numbers::placeholder();
-    let tax_rate = settings.tax_rate as i32;
 
     let id = db::query!(
-        "INSERT INTO quotes (number, user_id, lead_name, lead_email, subject, valid_until, tax_rate, notes, terms)
+        "INSERT INTO quotes (number, user_id, lead_name, lead_email, subject, valid_until, notes, terms)
          VALUES ({placeholder}, {form.user_id}, {form.lead_name}, {form.lead_email}, {form.subject}, {form.valid_until},
-            {tax_rate}, {form.notes}, {form.terms}) RETURNING id"
+            {form.notes}, {form.terms}) RETURNING id"
     )
     .insert_returning_id()
     .await?

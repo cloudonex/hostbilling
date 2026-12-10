@@ -13,7 +13,7 @@ type Props = {
     items: InvoiceItem[];
     payments: PaymentRow[];
     balance: number;
-    company: Party & { tax_name: string };
+    company: Party;
     client: Party & { credit: number };
     notes: string | null;
     gateways: { stripe: boolean; paypal: boolean; manual: { title: string; instructions: string } | null };
@@ -55,7 +55,6 @@ export default function Show({ invoice, items, payments, balance, company, clien
                     payments={payments}
                     company={company}
                     client={client}
-                    taxName={company.tax_name}
                     notes={notes}
                 />
 

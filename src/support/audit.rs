@@ -143,6 +143,7 @@ pub fn describe(method: &str, path: &str) -> (&'static str, &'static str) {
         ("POST", "/admin/servers/{id}/test") => ("server.tested", tk("Tested a server connection")),
         ("PUT", "/admin/settings") => ("settings.updated", tk("Updated settings")),
         ("PUT", "/admin/settings/localisation") => ("settings.languages_updated", tk("Updated language settings")),
+        ("PUT", "/admin/settings/tax") => ("settings.tax_updated", tk("Updated tax settings")),
 
         // In the client area or the store, while signed in as a client.
         ("POST", "/client/services/{id}/cancellation") => {

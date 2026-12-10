@@ -34,6 +34,13 @@ pub struct User {
     pub locale: Option<String>,
     #[default]
     pub credit: i64,
+    /// A VAT number, GSTIN or similar, printed on the client's invoices.
+    pub tax_id: Option<String>,
+    /// `valid` or `unverified` once given; `invalid` when a check rejected it.
+    #[default]
+    pub tax_id_status: String,
+    #[default]
+    pub tax_exempt: bool,
     pub referred_by: Option<i64>,
     #[serde(skip)]
     pub admin_notes: Option<String>,

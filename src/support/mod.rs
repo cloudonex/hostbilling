@@ -10,3 +10,4 @@ pub mod markdown;
 pub mod menus;
 pub mod numbers;
 pub mod settings;
+pub mod tax;

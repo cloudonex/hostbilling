@@ -18,7 +18,9 @@ pub async fn store(
     Valid(input): Valid<AddFunds>,
 ) -> laravel::Result<Redirect> {
     let user_id = user.id as i64;
-    let item = NewItem::manual("Add funds to account credit", input.amount).related("addfunds", user_id);
+    let item = NewItem::manual("Add funds to account credit", input.amount)
+        .related("addfunds", user_id)
+        .untaxed();
     let invoice = invoices::create(user_id, vec![item], Some(laravel::time::today()), None).await?;
 
     let key = keys::invoice_key(invoice.id).await?;

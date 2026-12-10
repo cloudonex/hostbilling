@@ -7,6 +7,7 @@ use laravel::session::Session;
 use laravel::validation::invalid;
 use serde_json::json;
 
+use crate::actions::tax_ids;
 use crate::http::middleware::{LOCALE_KEY, REFRESH_TRANSLATIONS};
 use crate::models::User;
 use crate::support::{i18n, settings};
@@ -16,6 +17,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>) -> Page {
         "name": user.name, "email": user.email, "company": user.company, "phone": user.phone,
         "address1": user.address1, "address2": user.address2, "city": user.city, "state": user.state,
         "postcode": user.postcode, "country": user.country, "locale": user.locale,
+        "tax_id": user.tax_id, "tax_id_status": user.tax_id_status,
     });
 
     inertia::render("Client/Account", props! { profile })
@@ -43,6 +45,9 @@ pub struct Profile {
     #[transform(uppercase)]
     #[validate(max_length(2))]
     pub country: Option<String>,
+    /// A VAT number, GSTIN or other business tax number.
+    #[validate(max_length(50))]
+    pub tax_id: Option<String>,
     /// Empty follows the website's default language.
     #[validate(max_length(12))]
     pub locale: Option<String>,
@@ -70,6 +75,7 @@ pub async fn update(
     {
         invalid!(locale => i18n::t("That language isn't available."));
     }
+    let checked = tax_ids::for_client(Some(&user), form.tax_id.as_deref(), form.country.as_deref()).await?;
 
     update!(user {
         name: form.name,
@@ -81,6 +87,8 @@ pub async fn update(
         state: form.state,
         postcode: form.postcode,
         country: form.country,
+        tax_id: checked.tax_id,
+        tax_id_status: checked.status,
         locale: locale.clone(),
     })
     .await?;

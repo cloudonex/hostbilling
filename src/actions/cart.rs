@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::support::catalog::{self, Price, Product, ProductOption, Tld};
 use crate::support::cycle;
 use crate::support::i18n;
-use crate::support::settings::Settings;
+use crate::support::tax;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -107,9 +107,11 @@ pub struct Priced {
     pub subtotal: i64,
     pub savings: i64,
     pub discount: i64,
-    pub tax_name: String,
-    pub tax_rate: i64,
+    /// Each tax with its amount.
+    pub taxes: Vec<tax::Line>,
     pub tax: i64,
+    pub tax_note: Option<&'static str>,
+    pub tax_inclusive: bool,
     pub total: i64,
     pub coupon: Option<String>,
     pub coupon_error: Option<String>,
@@ -262,7 +264,9 @@ impl Catalog {
     }
 }
 
-pub async fn price(cart: &Cart, settings: &Settings) -> laravel::Result<Priced> {
+/// What the cart comes to for a customer; their location decides the taxes.
+pub async fn price(cart: &Cart, customer: &tax::Customer) -> laravel::Result<Priced> {
+    let tax_plan = tax::plan(&tax::settings().await?, customer);
     let catalog = Catalog::for_items(&cart.items).await?;
     let mut lines = Vec::new();
 
@@ -324,7 +328,7 @@ pub async fn price(cart: &Cart, settings: &Settings) -> laravel::Result<Priced> 
         }
     }
 
-    Ok(totals(lines, coupon_code, coupon_error, settings))
+    Ok(totals(lines, coupon_code, coupon_error, tax_plan))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -529,24 +533,26 @@ fn apply_coupon(coupon: &Coupon, lines: &mut [Line]) -> bool {
     applied
 }
 
-fn totals(lines: Vec<Line>, coupon: Option<String>, coupon_error: Option<String>, settings: &Settings) -> Priced {
+fn totals(lines: Vec<Line>, coupon: Option<String>, coupon_error: Option<String>, tax_plan: tax::Plan) -> Priced {
     let subtotal: i64 = lines.iter().map(|line| line.amount + line.setup_fee).sum();
     let savings: i64 = lines
         .iter()
         .map(|line| line.list_amount.map_or(0, |list| (list - line.amount).max(0)))
         .sum();
     let discount: i64 = lines.iter().map(|line| line.discount).sum();
-    let tax = (subtotal - discount) * settings.tax_rate / 10_000;
+    let net = subtotal - discount;
+    let taxed = tax::totals(&tax_plan.lines, net, net, tax_plan.inclusive);
 
     Priced {
         lines,
         subtotal,
         savings,
         discount,
-        tax_name: settings.tax_name.clone(),
-        tax_rate: settings.tax_rate,
-        tax,
-        total: subtotal - discount + tax,
+        taxes: taxed.lines,
+        tax: taxed.tax,
+        tax_note: tax_plan.note,
+        tax_inclusive: tax_plan.inclusive,
+        total: taxed.total,
         coupon,
         coupon_error,
     }

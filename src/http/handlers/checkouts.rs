@@ -6,7 +6,7 @@ use laravel::session::Session;
 use laravel::validation::{ValidRequest, invalid};
 
 use crate::actions::cart::{CartItem, Catalog};
-use crate::actions::orders;
+use crate::actions::{orders, tax_ids};
 use crate::http::handlers::carts::{SESSION_KEY, load};
 use crate::models::User;
 use crate::support::i18n;
@@ -31,6 +31,10 @@ pub struct Checkout {
     #[transform(uppercase)]
     #[validate(max_length(2))]
     pub country: Option<String>,
+    #[validate(max_length(120))]
+    pub state: Option<String>,
+    #[validate(max_length(50))]
+    pub tax_id: Option<String>,
     #[serde(default)]
     pub accept_terms: bool,
 }
@@ -150,6 +154,7 @@ async fn sign_in_or_register(auth: &Auth<User>, checkout: &ValidRequest<Checkout
         invalid!(password => i18n::t("Use at least 8 characters for your password."));
     }
 
+    let checked = tax_ids::check(checkout.tax_id.as_deref(), checkout.country.as_deref()).await?;
     let user = create!(User {
         name: name.trim(),
         email: email.as_str(),
@@ -157,6 +162,9 @@ async fn sign_in_or_register(auth: &Auth<User>, checkout: &ValidRequest<Checkout
         company: checkout.company.clone(),
         phone: checkout.phone.clone(),
         country: checkout.country.clone(),
+        state: checkout.state.clone(),
+        tax_id: checked.tax_id,
+        tax_id_status: checked.status,
     })
     .await?;
 

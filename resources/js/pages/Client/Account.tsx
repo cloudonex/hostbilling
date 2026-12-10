@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 
 import { useLanguageChoices } from '@/components/LanguageSwitcher';
 import { Button, Card, CardHeader, Field, Input, PageHeader, Select } from '@/components/ui';
+import { CountrySelect, StateInput } from '@/components/RegionFields';
 import ClientLayout from '@/layouts/ClientLayout';
 import { useT } from '@/lib/i18n';
 import type { SharedProps } from '@/types';
@@ -19,6 +20,8 @@ type Profile = {
     postcode: string | null;
     country: string | null;
     locale: string | null;
+    tax_id: string | null;
+    tax_id_status: string;
 };
 
 export default function Account({ profile }: { profile: Profile }) {
@@ -36,6 +39,7 @@ export default function Account({ profile }: { profile: Profile }) {
         state: profile.state ?? '',
         postcode: profile.postcode ?? '',
         country: profile.country ?? '',
+        tax_id: profile.tax_id ?? '',
         locale: profile.locale ?? '',
     });
     const password = useForm({ current_password: '', password: '', password_confirmation: '' });
@@ -71,9 +75,36 @@ export default function Account({ profile }: { profile: Profile }) {
                             {text('address1', t('Address line 1'))}
                             {text('address2', t('Address line 2'))}
                             {text('city', t('City'))}
-                            {text('state', t('State / region'))}
                             {text('postcode', t('Postcode'))}
-                            {text('country', t('Country (2-letter code)'))}
+                            <Field label={t('Country')} error={details.errors.country}>
+                                <CountrySelect
+                                    value={details.data.country}
+                                    onChange={(country) => details.setData({ ...details.data, country, state: '' })}
+                                />
+                            </Field>
+                            <Field label={t('State / region')} error={details.errors.state}>
+                                <StateInput
+                                    country={details.data.country}
+                                    value={details.data.state}
+                                    onChange={(state) => details.setData('state', state)}
+                                />
+                            </Field>
+                            <Field
+                                label={t('Tax number')}
+                                error={details.errors.tax_id}
+                                hint={
+                                    profile.tax_id_status === 'valid'
+                                        ? t('Verified. Shown on your invoices.')
+                                        : t(
+                                              'For businesses: your VAT number, GSTIN or similar, shown on your invoices.',
+                                          )
+                                }
+                            >
+                                <Input
+                                    value={details.data.tax_id}
+                                    onChange={(e) => details.setData('tax_id', e.target.value)}
+                                />
+                            </Field>
                             {languages.length > 1 && (
                                 <Field
                                     label={t('Language')}

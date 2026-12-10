@@ -18,6 +18,7 @@ pub mod quotes;
 pub mod servers;
 pub mod services;
 pub mod settings;
+pub mod tax_settings;
 
 #[laravel::query]
 pub struct Filters {

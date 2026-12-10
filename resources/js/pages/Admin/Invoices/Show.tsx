@@ -14,7 +14,7 @@ type Props = {
     items: InvoiceItem[];
     payments: PaymentRow[];
     balance: number;
-    company: Party & { tax_name: string };
+    company: Party;
     client: Party & { credit: number; uuid: string };
     notes: string | null;
 };
@@ -80,7 +80,6 @@ function ShowPage({ invoice, items, payments, balance, company, client, notes }:
                     payments={payments}
                     company={company}
                     client={client}
-                    taxName={company.tax_name}
                     notes={notes}
                 />
                 <div className="space-y-6 print:hidden">

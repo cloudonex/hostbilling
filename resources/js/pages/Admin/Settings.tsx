@@ -14,8 +14,6 @@ type Settings = {
     company_address: string;
     currency: string;
     currency_symbol: string;
-    tax_name: string;
-    tax_rate: number;
     invoice_prefix: string;
     order_prefix: string;
     quote_prefix: string;
@@ -39,7 +37,7 @@ type Settings = {
     default_nameservers: string[];
 };
 
-type FormTab = Exclude<SettingsTab, 'languages'>;
+type FormTab = Exclude<SettingsTab, 'languages' | 'tax'>;
 
 /** Which tab holds each field, so a refused save can open the tab with the problem. */
 const FIELD_TABS: Record<string, FormTab> = {
@@ -60,7 +58,7 @@ function tabOf(errorKey: string): FormTab {
 }
 
 function isFormTab(value: string | null): value is FormTab {
-    return SETTINGS_TABS.some((tab) => tab.id === value && tab.id !== 'languages');
+    return SETTINGS_TABS.some((tab) => tab.id === value && tab.id !== 'languages' && tab.id !== 'tax');
 }
 
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
@@ -99,7 +97,7 @@ export default function SettingsPage({
     }, []);
 
     function select(next: SettingsTab) {
-        if (next === 'languages') return;
+        if (!isFormTab(next)) return;
         setTab(next);
         const url = new URL(window.location.href);
         url.searchParams.set('tab', next);
@@ -163,17 +161,9 @@ export default function SettingsPage({
 
                 {tab === 'billing' && (
                     <>
-                        <Section title={t('Currency and tax')}>
+                        <Section title={t('Currency')} description={t('Tax has its own tab.')}>
                             {text('currency', t('Currency code'), t('e.g. USD'))}
                             {text('currency_symbol', t('Currency symbol'))}
-                            {text('tax_name', t('Tax name'), t('e.g. VAT'))}
-                            <Field label={t('Tax rate (%)')} error={err('tax_rate')}>
-                                <Input
-                                    inputMode="decimal"
-                                    value={String(s.tax_rate / 100)}
-                                    onChange={(e) => set('tax_rate', Math.round(Number(e.target.value) * 100) || 0)}
-                                />
-                            </Field>
                         </Section>
                         <Section title={t('Numbering')} description={t('Put in front of every new number.')}>
                             {text('invoice_prefix', t('Invoice number prefix'))}

@@ -6,8 +6,9 @@ use serde::Serialize;
 
 use crate::actions::{activity, affiliates, provisioning};
 use crate::mail::{self, Notice};
+use crate::models::User;
 use crate::support::i18n;
-use crate::support::{numbers, settings};
+use crate::support::{numbers, settings, tax};
 
 #[derive(Clone, Debug)]
 pub struct NewItem {
@@ -18,6 +19,7 @@ pub struct NewItem {
     pub related_id: Option<i64>,
     pub period_start: Option<Date>,
     pub period_end: Option<Date>,
+    pub taxed: bool,
 }
 
 impl NewItem {
@@ -30,7 +32,14 @@ impl NewItem {
             related_id: None,
             period_start: None,
             period_end: None,
+            taxed: true,
         }
+    }
+
+    /// Account credit is taxed when it's spent, not when it's bought.
+    pub fn untaxed(mut self) -> Self {
+        self.taxed = false;
+        self
     }
 
     pub fn related(mut self, kind: &'static str, id: i64) -> Self {
@@ -60,6 +69,12 @@ pub struct Invoice {
     pub discount: i64,
     pub tax_rate: i32,
     pub tax: i64,
+    /// Each tax: name, rate and amount; see `support::tax::Line`.
+    pub taxes: serde_json::Value,
+    pub tax_note: Option<String>,
+    pub tax_inclusive: bool,
+    pub seller_tax_id: Option<String>,
+    pub customer_tax_id: Option<String>,
     pub total: i64,
     pub amount_paid: i64,
     pub currency: String,
@@ -109,11 +124,19 @@ pub async fn create(
     let today = laravel::time::today();
     let due_date = due_date.unwrap_or_else(|| today.plus(settings.invoice_due_days.days()));
     let placeholder = numbers::placeholder();
-    let tax_rate = settings.tax_rate as i32;
+    let client = User::find(user_id as u64)
+        .await?
+        .ok_or_else(|| laravel::Error::msg("invoice for a missing client"))?;
+    let tax_settings = tax::settings().await?;
+    let plan = tax::plan(&tax_settings, &tax::Customer::of(&client));
+    let taxes = serde_json::to_value(&plan.lines)?;
+    let seller_tax_id = Some(tax_settings.registration_number.clone()).filter(|id| !id.is_empty());
 
     let id = db::query!(
-        "INSERT INTO invoices (number, user_id, issue_date, due_date, tax_rate, currency, notes)
-         VALUES ({placeholder}, {user_id}, {today}, {due_date}, {tax_rate}, {settings.currency}, {notes}) RETURNING id"
+        "INSERT INTO invoices (number, user_id, issue_date, due_date, currency, notes, taxes, tax_note, tax_inclusive,
+            seller_tax_id, customer_tax_id)
+         VALUES ({placeholder}, {user_id}, {today}, {due_date}, {settings.currency}, {notes}, {taxes}, {plan.note},
+            {plan.inclusive}, {seller_tax_id}, {client.tax_id}) RETURNING id"
     )
     .insert_returning_id()
     .await?
@@ -134,9 +157,9 @@ pub async fn add_item(invoice_id: i64, item: &NewItem, sort: i32) -> laravel::Re
 
     db::query!(
         "INSERT INTO invoice_items (invoice_id, description, quantity, unit_amount, amount, related_kind, related_id,
-            period_start, period_end, sort)
+            period_start, period_end, sort, taxed)
          VALUES ({invoice_id}, {item.description}, {item.quantity}, {item.unit_amount}, {amount}, {item.related_kind},
-            {item.related_id}, {item.period_start}, {item.period_end}, {sort})"
+            {item.related_id}, {item.period_start}, {item.period_end}, {sort}, {item.taxed})"
     )
     .insert()
     .await?;
@@ -144,22 +167,35 @@ pub async fn add_item(invoice_id: i64, item: &NewItem, sort: i32) -> laravel::Re
     Ok(())
 }
 
+/// Totals an invoice from its lines, with the taxes it was created with.
 pub async fn recalculate(id: i64) -> laravel::Result<()> {
+    let row = db::query!(
+        "SELECT
+            COALESCE(SUM(amount) FILTER (WHERE amount >= 0), 0)::bigint AS subtotal,
+            COALESCE(-SUM(amount) FILTER (WHERE amount < 0), 0)::bigint AS discount,
+            COALESCE(SUM(amount) FILTER (WHERE taxed), 0)::bigint AS taxable,
+            (SELECT taxes FROM invoices WHERE id = {id}) AS taxes,
+            (SELECT tax_inclusive FROM invoices WHERE id = {id}) AS inclusive
+         FROM invoice_items WHERE invoice_id = {id}"
+    )
+    .select_one()
+    .await?
+    .expect("one row");
+    let subtotal: i64 = row.try_get("subtotal")?;
+    let discount: i64 = row.try_get("discount")?;
+    let lines: Vec<tax::Line> = serde_json::from_value(row.try_get("taxes")?)?;
+    let totals = tax::totals(
+        &lines,
+        subtotal - discount,
+        row.try_get("taxable")?,
+        row.try_get("inclusive")?,
+    );
+    let taxes = serde_json::to_value(&totals.lines)?;
+
     db::query!(
-        "UPDATE invoices SET
-            subtotal = totals.subtotal,
-            discount = totals.discount,
-            tax = totals.tax,
-            total = totals.subtotal - totals.discount + totals.tax,
-            updated_at = now()
-         FROM (
-            SELECT
-                COALESCE(SUM(amount) FILTER (WHERE amount >= 0), 0) AS subtotal,
-                COALESCE(-SUM(amount) FILTER (WHERE amount < 0), 0) AS discount,
-                (COALESCE(SUM(amount) FILTER (WHERE taxed), 0) * (SELECT tax_rate FROM invoices WHERE id = {id}) / 10000)::bigint AS tax
-            FROM invoice_items WHERE invoice_id = {id}
-         ) AS totals
-         WHERE invoices.id = {id}"
+        "UPDATE invoices SET subtotal = {subtotal}, discount = {discount}, tax = {totals.tax}, taxes = {taxes},
+            total = {totals.total}, updated_at = now()
+         WHERE id = {id}"
     )
     .update()
     .await?;

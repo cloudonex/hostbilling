@@ -1,3 +1,4 @@
+import type { TaxLine } from '@/components/TaxRows';
 export type AuthUser = {
     id: number;
     name: string;
@@ -206,6 +207,11 @@ export type Invoice = {
     discount: number;
     tax_rate: number;
     tax: number;
+    taxes: TaxLine[];
+    tax_note: string | null;
+    tax_inclusive: boolean;
+    seller_tax_id: string | null;
+    customer_tax_id: string | null;
     total: number;
     amount_paid: number;
     currency: string;
@@ -241,6 +247,11 @@ export type Quote = {
     discount: number;
     tax_rate: number;
     tax: number;
+    taxes: TaxLine[];
+    tax_note: string | null;
+    tax_inclusive: boolean;
+    seller_tax_id: string | null;
+    customer_tax_id: string | null;
     total: number;
     notes: string | null;
     terms: string | null;

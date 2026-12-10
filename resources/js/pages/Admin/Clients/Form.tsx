@@ -1,7 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Button, Card, CardHeader, Field, Input, PageHeader, Select, Textarea } from '@/components/ui';
+import { CountrySelect, StateInput } from '@/components/RegionFields';
+import { Button, Card, CardHeader, Checkbox, Field, Input, PageHeader, Select, Textarea } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
 import { useT } from '@/lib/i18n';
 
@@ -21,6 +22,9 @@ export type ClientProfile = {
     postcode: string | null;
     country: string | null;
     credit: number;
+    tax_id: string | null;
+    tax_id_status: string;
+    tax_exempt: boolean;
     admin_notes: string | null;
     created_at: string;
 };
@@ -41,6 +45,8 @@ export default function Form({ client }: { client: ClientProfile | null }) {
         state: client?.state ?? '',
         postcode: client?.postcode ?? '',
         country: client?.country ?? '',
+        tax_id: client?.tax_id ?? '',
+        tax_exempt: client?.tax_exempt ?? false,
         admin_notes: client?.admin_notes ?? '',
     });
 
@@ -51,7 +57,7 @@ export default function Form({ client }: { client: ClientProfile | null }) {
         else form.post('/admin/clients');
     }
 
-    const text = (key: Exclude<keyof typeof form.data, 'admin_notes'>, label: string, type = 'text') => (
+    const text = (key: Exclude<keyof typeof form.data, 'admin_notes' | 'tax_exempt'>, label: string, type = 'text') => (
         <Field label={label} error={form.errors[key]}>
             <Input type={type} value={form.data[key]} onChange={(e) => form.setData(key, e.target.value)} />
         </Field>
@@ -117,9 +123,46 @@ export default function Form({ client }: { client: ClientProfile | null }) {
                         {text('address1', t('Address line 1'))}
                         {text('address2', t('Address line 2'))}
                         {text('city', t('City'))}
-                        {text('state', t('State / region'))}
                         {text('postcode', t('Postcode'))}
-                        {text('country', t('Country (2-letter)'))}
+                        <Field label={t('Country')} error={form.errors.country}>
+                            <CountrySelect
+                                value={form.data.country}
+                                onChange={(country) => form.setData({ ...form.data, country, state: '' })}
+                            />
+                        </Field>
+                        <Field label={t('State / region')} error={form.errors.state}>
+                            <StateInput
+                                country={form.data.country}
+                                value={form.data.state}
+                                onChange={(state) => form.setData('state', state)}
+                            />
+                        </Field>
+                    </div>
+                </Card>
+                <Card>
+                    <CardHeader title={t('Tax')} />
+                    <div className="grid gap-4 p-5 sm:grid-cols-2">
+                        <Field
+                            label={t('Tax number')}
+                            error={form.errors.tax_id}
+                            hint={
+                                client?.tax_id && client.tax_id === form.data.tax_id
+                                    ? client.tax_id_status === 'valid'
+                                        ? t('Verified with VIES.')
+                                        : t('Not verified.')
+                                    : t('A VAT number, GSTIN or similar.')
+                            }
+                        >
+                            <Input value={form.data.tax_id} onChange={(e) => form.setData('tax_id', e.target.value)} />
+                        </Field>
+                        <div className="sm:pt-7">
+                            <Checkbox
+                                label={t('Tax exempt')}
+                                description={t('Never charge this client tax.')}
+                                checked={form.data.tax_exempt}
+                                onChange={(on) => form.setData('tax_exempt', on)}
+                            />
+                        </div>
                     </div>
                 </Card>
                 <Card className="p-5">

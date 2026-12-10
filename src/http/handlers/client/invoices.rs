@@ -60,7 +60,6 @@ pub async fn invoice_props(invoice: invoices::Invoice, user: &User) -> laravel::
         "name": settings.company_name,
         "email": settings.company_email,
         "address": settings.company_address,
-        "tax_name": settings.tax_name,
     });
     let client = json!({
         "uuid": user.uuid, "name": user.name, "email": user.email, "company": user.company, "address1": user.address1,

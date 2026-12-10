@@ -3,10 +3,13 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 
 import { termLabel } from '@/components/PlanGrid';
+import { CountrySelect, StateInput } from '@/components/RegionFields';
+import TaxRows, { type TaxLine } from '@/components/TaxRows';
 import { Button, Check, Checkbox, cx, Field, Input, Select, Textarea } from '@/components/ui';
 import SiteLayout from '@/layouts/SiteLayout';
 import { cycleMonths, isOneTime, useMoney } from '@/lib/format';
 import { tk, useT } from '@/lib/i18n';
+import { STATES } from '@/lib/regions';
 import type { Answer, CustomField, Price, ProductOption, SharedProps, Tld } from '@/types';
 
 type Item =
@@ -60,9 +63,10 @@ type Priced = {
     subtotal: number;
     savings: number;
     discount: number;
-    tax_name: string;
-    tax_rate: number;
+    taxes: TaxLine[];
     tax: number;
+    tax_note: string | null;
+    tax_inclusive: boolean;
     total: number;
     coupon: string | null;
     coupon_error: string | null;
@@ -767,8 +771,20 @@ function CheckoutForm({
         company: '',
         phone: '',
         country: '',
+        state: '',
+        tax_id: '',
         accept_terms: false,
     });
+
+    // Taxes depend on where a new customer is, so the summary follows what they enter.
+    function locate(location: { country: string; state: string; tax_id: string }) {
+        router.reload({ data: location, only: ['priced'] });
+    }
+    function setLocation(change: Partial<{ country: string; state: string }>) {
+        const next = { ...form.data, ...change };
+        form.setData(next);
+        locate({ country: next.country, state: next.state, tax_id: next.tax_id });
+    }
     let step = startStep;
 
     function submit(event: FormEvent) {
@@ -828,22 +844,48 @@ function CheckoutForm({
                                         onChange={(e) => form.setData('company', e.target.value)}
                                     />
                                 </Field>
-                                <div className="grid grid-cols-3 gap-3">
-                                    <Field label={t('Phone')} className="col-span-2">
-                                        <Input
-                                            value={form.data.phone}
-                                            onChange={(e) => form.setData('phone', e.target.value)}
-                                        />
-                                    </Field>
-                                    <Field label={t('Country')}>
-                                        <Input
-                                            maxLength={2}
-                                            placeholder="US"
+                                <Field label={t('Phone')}>
+                                    <Input
+                                        value={form.data.phone}
+                                        onChange={(e) => form.setData('phone', e.target.value)}
+                                    />
+                                </Field>
+                                <div className={STATES[form.data.country] ? 'grid grid-cols-2 gap-3' : ''}>
+                                    <Field label={t('Country')} error={form.errors.country}>
+                                        <CountrySelect
                                             value={form.data.country}
-                                            onChange={(e) => form.setData('country', e.target.value)}
+                                            onChange={(country) => setLocation({ country, state: '' })}
                                         />
                                     </Field>
+                                    {STATES[form.data.country] && (
+                                        <Field label={t('State / province')} error={form.errors.state}>
+                                            <StateInput
+                                                country={form.data.country}
+                                                value={form.data.state}
+                                                onChange={(state) => setLocation({ state })}
+                                            />
+                                        </Field>
+                                    )}
                                 </div>
+                                {form.data.company && (
+                                    <Field
+                                        label={t('Tax number (optional)')}
+                                        error={form.errors.tax_id}
+                                        hint={t('Your VAT number, GSTIN or similar, shown on your invoices.')}
+                                    >
+                                        <Input
+                                            value={form.data.tax_id}
+                                            onChange={(e) => form.setData('tax_id', e.target.value)}
+                                            onBlur={() =>
+                                                locate({
+                                                    country: form.data.country,
+                                                    state: form.data.state,
+                                                    tax_id: form.data.tax_id,
+                                                })
+                                            }
+                                        />
+                                    </Field>
+                                )}
                             </>
                         )}
                     </div>
@@ -1004,17 +1046,18 @@ function Summary({ base, priced }: { base: string; priced: Priced }) {
                         <span>-{money(priced.discount)}</span>
                     </div>
                 )}
-                {priced.tax > 0 && (
-                    <div className="flex justify-between">
-                        <span className="text-ink-500">{priced.tax_name}</span>
-                        <span>{money(priced.tax)}</span>
-                    </div>
-                )}
+                {!priced.tax_inclusive && <TaxRows taxes={priced.taxes} inclusive={false} money={money} />}
             </div>
             <div className="mt-4 flex items-end justify-between border-t border-slate-100 pt-4">
                 <span className="font-semibold">{t('Total')}</span>
                 <span className="text-3xl font-extrabold">{money(priced.total)}</span>
             </div>
+            {priced.tax_inclusive && (
+                <div className="mt-2 space-y-1 text-xs">
+                    <TaxRows taxes={priced.taxes} inclusive money={money} />
+                </div>
+            )}
+            {priced.tax_note && <p className="mt-2 text-xs text-ink-500">{t(priced.tax_note)}</p>}
             {priced.savings + priced.discount > 0 && (
                 <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-center text-sm font-semibold text-emerald-700">
                     {t("You're saving :amount", { amount: money(priced.savings + priced.discount) })}

@@ -1,8 +1,12 @@
 import RichText from '@/components/RichText';
 import { StatusBadge } from '@/components/ui';
-import { bpsToPercent, formatDate, formatDateTime, useMoney } from '@/lib/format';
+import { usePage } from '@inertiajs/react';
+
+import TaxRows from '@/components/TaxRows';
+import { formatDate, formatDateTime, useMoney } from '@/lib/format';
 import { useT } from '@/lib/i18n';
-import type { Invoice, InvoiceItem, PaymentRow } from '@/types';
+import { countryName } from '@/lib/regions';
+import type { Invoice, InvoiceItem, PaymentRow, SharedProps } from '@/types';
 
 export type Party = {
     name: string;
@@ -23,7 +27,6 @@ export default function InvoiceDocument({
     payments,
     company,
     client,
-    taxName,
     notes,
 }: {
     /** Safe HTML from the invoice's markdown notes. */
@@ -33,16 +36,16 @@ export default function InvoiceDocument({
     payments: PaymentRow[];
     company: Party;
     client: Party;
-    taxName: string;
 }) {
     const t = useT();
     const money = useMoney();
+    const { locale } = usePage<SharedProps>().props;
     const clientAddress = [
         client.company,
         client.address1,
         client.address2,
         [client.city, client.state, client.postcode].filter(Boolean).join(', '),
-        client.country,
+        client.country && countryName(client.country, locale.current),
     ].filter(Boolean);
 
     return (
@@ -57,6 +60,9 @@ export default function InvoiceDocument({
                     <p className="font-bold">{company.name}</p>
                     <p className="whitespace-pre-line text-ink-500">{company.address}</p>
                     <p className="text-ink-500">{company.email}</p>
+                    {invoice.seller_tax_id && (
+                        <p className="text-ink-500">{t('Tax number: :id', { id: invoice.seller_tax_id })}</p>
+                    )}
                 </div>
             </div>
 
@@ -70,6 +76,9 @@ export default function InvoiceDocument({
                         </p>
                     ))}
                     <p className="text-ink-500">{client.email}</p>
+                    {invoice.customer_tax_id && (
+                        <p className="text-ink-500">{t('Tax number: :id', { id: invoice.customer_tax_id })}</p>
+                    )}
                 </div>
                 <div>
                     <p className="text-xs font-semibold tracking-wide text-ink-500 uppercase">{t('Issued')}</p>
@@ -129,18 +138,12 @@ export default function InvoiceDocument({
                         <span>-{money(invoice.discount)}</span>
                     </div>
                 )}
-                {invoice.tax > 0 && (
-                    <div className="flex justify-between">
-                        <span className="text-ink-500">
-                            {taxName} ({bpsToPercent(invoice.tax_rate)})
-                        </span>
-                        <span>{money(invoice.tax)}</span>
-                    </div>
-                )}
+                {!invoice.tax_inclusive && <TaxRows taxes={invoice.taxes} inclusive={false} money={money} />}
                 <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold">
                     <span>{t('Total')}</span>
                     <span>{money(invoice.total)}</span>
                 </div>
+                {invoice.tax_inclusive && <TaxRows taxes={invoice.taxes} inclusive money={money} className="text-xs" />}
                 {invoice.amount_paid > 0 && (
                     <div className="flex justify-between text-emerald-700">
                         <span>{t('Paid')}</span>
@@ -168,6 +171,8 @@ export default function InvoiceDocument({
                     </div>
                 </div>
             )}
+
+            {invoice.tax_note && <p className="mt-6 text-sm text-ink-500">{t(invoice.tax_note)}</p>}
 
             {notes && <RichText compact html={notes} className="mt-8 border-t border-slate-100 pt-4 text-ink-500" />}
         </div>

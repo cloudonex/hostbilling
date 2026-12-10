@@ -1,6 +1,7 @@
 import RichText from '@/components/RichText';
 import { StatusBadge } from '@/components/ui';
-import { bpsToPercent, formatDate, useMoney } from '@/lib/format';
+import TaxRows from '@/components/TaxRows';
+import { formatDate, useMoney } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { Quote, QuoteItem } from '@/types';
 
@@ -66,17 +67,20 @@ export default function QuoteDocument({
                         <span>-{money(quote.discount)}</span>
                     </div>
                 )}
-                {quote.tax > 0 && (
-                    <div className="flex justify-between">
-                        <span className="text-ink-500">{t('Tax (:rate)', { rate: bpsToPercent(quote.tax_rate) })}</span>
-                        <span>{money(quote.tax)}</span>
-                    </div>
-                )}
+                {!quote.tax_inclusive && <TaxRows taxes={quote.taxes} inclusive={false} money={money} />}
                 <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold">
                     <span>{t('Total')}</span>
                     <span>{money(quote.total)}</span>
                 </div>
+                {quote.tax_inclusive && <TaxRows taxes={quote.taxes} inclusive money={money} className="text-xs" />}
             </div>
+            {quote.tax_note && <p className="mt-6 text-sm text-ink-500">{t(quote.tax_note)}</p>}
+            {(quote.seller_tax_id || quote.customer_tax_id) && (
+                <div className="mt-4 space-y-0.5 text-xs text-ink-500">
+                    {quote.seller_tax_id && <p>{t('Our tax number: :id', { id: quote.seller_tax_id })}</p>}
+                    {quote.customer_tax_id && <p>{t('Your tax number: :id', { id: quote.customer_tax_id })}</p>}
+                </div>
+            )}
             {notes && <RichText compact html={notes} className="mt-8" />}
             {terms && (
                 <div className="mt-6 border-t border-slate-100 pt-4">

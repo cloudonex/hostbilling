@@ -10,7 +10,7 @@ use serde::Serialize;
 use serde_json::json;
 
 use super::Filters;
-use crate::actions::activity;
+use crate::actions::{activity, tax_ids};
 use crate::http::handlers::client::dashboard::{DomainRow, InvoiceRow, ServiceRow};
 use crate::models::User;
 use crate::support::{i18n, keys};
@@ -101,6 +101,11 @@ pub struct ClientForm {
     #[transform(uppercase)]
     #[validate(max_length(2))]
     pub country: Option<String>,
+    #[validate(max_length(50))]
+    pub tax_id: Option<String>,
+    /// Never charged tax, such as a charity or a government body with an exemption.
+    #[serde(default)]
+    pub tax_exempt: bool,
     pub admin_notes: Option<String>,
 }
 
@@ -117,6 +122,7 @@ pub async fn store(Valid(form): Valid<ClientForm>) -> laravel::Result<Redirect> 
         .password
         .clone()
         .unwrap_or_else(|| Password::from(laravel::str::random(24)));
+    let checked = tax_ids::check(form.tax_id.as_deref(), form.country.as_deref()).await?;
     let user = create!(User {
         name: &form.name,
         email: &form.email,
@@ -131,6 +137,9 @@ pub async fn store(Valid(form): Valid<ClientForm>) -> laravel::Result<Redirect> 
         state: form.state.clone(),
         postcode: form.postcode.clone(),
         country: form.country.clone(),
+        tax_id: checked.tax_id,
+        tax_id_status: checked.status,
+        tax_exempt: form.tax_exempt,
         admin_notes: form.admin_notes.clone(),
     })
     .await?;
@@ -187,6 +196,7 @@ pub async fn update(Params(key): Params<Uuid>, Valid(form): Valid<ClientForm>) -
     {
         invalid!(email => i18n::t("Another client already uses this email."));
     }
+    let checked = tax_ids::for_client(Some(&user), form.tax_id.as_deref(), form.country.as_deref()).await?;
 
     update!(user {
         name: form.name,
@@ -201,6 +211,9 @@ pub async fn update(Params(key): Params<Uuid>, Valid(form): Valid<ClientForm>) -
         state: form.state,
         postcode: form.postcode,
         country: form.country,
+        tax_id: checked.tax_id,
+        tax_id_status: checked.status,
+        tax_exempt: form.tax_exempt,
         admin_notes: form.admin_notes,
     })
     .await?;
@@ -249,6 +262,7 @@ fn profile(user: &User) -> serde_json::Value {
         "id": user.id, "uuid": user.uuid, "name": user.name, "email": user.email, "role": user.role, "status": user.status,
         "company": user.company, "phone": user.phone, "address1": user.address1, "address2": user.address2,
         "city": user.city, "state": user.state, "postcode": user.postcode, "country": user.country,
+        "tax_id": user.tax_id, "tax_id_status": user.tax_id_status, "tax_exempt": user.tax_exempt,
         "credit": user.credit, "admin_notes": user.admin_notes, "created_at": user.created_at,
     })
 }

@@ -13,7 +13,7 @@ use crate::models::User;
 use crate::support::catalog::{self, CustomField, Price, ProductOption};
 use crate::support::i18n;
 use crate::support::markdown;
-use crate::support::{cycle, settings};
+use crate::support::{cycle, settings, tax};
 
 pub const SESSION_KEY: &str = "cart_id";
 
@@ -42,7 +42,20 @@ struct PaymentMethod {
     description: String,
 }
 
-pub async fn show(Params(id): Params<String>, session: Session) -> laravel::Result<Response> {
+/// Where a visitor not yet signed in says they are, so the cart can show their taxes before checkout.
+#[laravel::query]
+pub struct TaxLocation {
+    pub country: Option<String>,
+    pub state: Option<String>,
+    pub tax_id: Option<String>,
+}
+
+pub async fn show(
+    Params(id): Params<String>,
+    session: Session,
+    auth: Auth<User>,
+    Query(location): Query<TaxLocation>,
+) -> laravel::Result<Response> {
     let cart = load(&id).await?;
 
     if cart.completed_at.is_some() {
@@ -53,7 +66,16 @@ pub async fn show(Params(id): Params<String>, session: Session) -> laravel::Resu
     session.put(SESSION_KEY, cart.id.to_string());
 
     let settings = settings::get().await?;
-    let priced = cart::price(&cart, &settings).await?;
+    let customer = match auth.user().await? {
+        Some(user) => tax::Customer::of(&user),
+        None => tax::Customer {
+            country: location.country,
+            state: location.state,
+            tax_id: location.tax_id.filter(|id| !id.trim().is_empty()),
+            exempt: false,
+        },
+    };
+    let priced = cart::price(&cart, &customer).await?;
     let catalog = Catalog::for_items(&cart.items).await?;
     let products: Vec<ProductChoices> = catalog
         .products

@@ -90,6 +90,8 @@ pub struct Registration {
     #[transform(uppercase)]
     #[validate(max_length(2))]
     pub country: Option<String>,
+    #[validate(max_length(120))]
+    pub state: Option<String>,
 }
 
 pub async fn store(auth: Auth<User>, Valid(form): Valid<Registration>) -> laravel::Result<Redirect> {
@@ -99,6 +101,7 @@ pub async fn store(auth: Auth<User>, Valid(form): Valid<Registration>) -> larave
         password: &form.password,
         company: form.company.clone(),
         country: form.country.clone(),
+        state: form.state.clone(),
     })
     .await?;
 

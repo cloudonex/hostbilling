@@ -6,7 +6,7 @@ use crate::actions::invoices::{self, Invoice, NewItem};
 use crate::actions::{activity, affiliates};
 use crate::mail::{self, Notice};
 use crate::support::i18n;
-use crate::support::{cycle, numbers, settings};
+use crate::support::{cycle, numbers, settings, tax};
 
 pub struct Placed {
     pub order_id: i64,
@@ -18,7 +18,10 @@ pub async fn place(cart: &Cart, user_id: i64, payment_method: &str, ip: Option<S
     let settings = settings::get().await?;
     let mut cart = cart.clone();
     cart.user_id = Some(user_id);
-    let priced = cart::price(&cart, &settings).await?;
+    let client = crate::models::User::find(user_id as u64)
+        .await?
+        .ok_or_else(|| laravel::Error::msg("order for a missing client"))?;
+    let priced = cart::price(&cart, &tax::Customer::of(&client)).await?;
     let today = laravel::time::today();
 
     let placed = db::transaction(async |_| {
