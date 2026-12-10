@@ -10,6 +10,7 @@ pub mod invoices;
 pub mod localisation;
 pub mod media;
 pub mod media_library;
+pub mod menus;
 pub mod orders;
 pub mod pages;
 pub mod quotes;

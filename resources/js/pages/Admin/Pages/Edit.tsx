@@ -710,28 +710,14 @@ function PageSettings({
                     checked={form.data.is_home}
                     onChange={(value) => form.setData('is_home', value)}
                 />
-                {!form.data.is_home && (
-                    <>
-                        <Checkbox
-                            label={t('Show in header menu')}
-                            checked={form.data.show_in_header}
-                            onChange={(value) => form.setData('show_in_header', value)}
-                        />
-                        <Checkbox
-                            label={t('Show in footer')}
-                            checked={form.data.show_in_footer}
-                            onChange={(value) => form.setData('show_in_footer', value)}
-                        />
-                    </>
-                )}
             </div>
-            <Field label={t('Menu order')} hint={t('Lower numbers come first.')}>
-                <Input
-                    type="number"
-                    value={form.data.sort}
-                    onChange={(event) => form.setData('sort', Number(event.target.value) || 0)}
-                />
-            </Field>
+            <p className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-ink-500">
+                {t('To add this page to the header or footer, use')}{' '}
+                <Link href="/admin/menus" className="font-semibold text-brand-600 hover:text-brand-700">
+                    {t('Menus')}
+                </Link>
+                .
+            </p>
 
             <div className="border-t border-slate-100 pt-5">
                 <p className="text-sm font-semibold">{t('Search engines')}</p>

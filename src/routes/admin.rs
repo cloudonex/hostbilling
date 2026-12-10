@@ -3,7 +3,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::admin::{
     affiliates, announcements, billing_runs, branding, catalog, clients, dashboard, domains, invoices, localisation,
-    media, media_library, orders, pages, quotes, servers, services, settings,
+    media, media_library, menus, orders, pages, quotes, servers, services, settings,
 };
 
 pub fn routes(route: &mut Router) {
@@ -94,6 +94,8 @@ pub fn routes(route: &mut Router) {
     route.get("/media-library/{media}", media_library::show);
     route.permanent_redirect("/content", "/admin/pages");
 
+    route.get("/menus", menus::edit);
+    route.put("/menus", menus::update);
     route.get("/branding", branding::edit);
     route.post("/branding", branding::update);
 

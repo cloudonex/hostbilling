@@ -65,16 +65,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 })),
             }),
             cart => inertia::lazy(async move || session.get::<String>("cart_id")),
-            nav => inertia::lazy(async || -> laravel::Result<serde_json::Value> {
-                let groups = crate::support::catalog::visible_groups().await?;
-                let pages = crate::http::handlers::site::footer_pages().await?;
-                let header = crate::http::handlers::site::header_pages().await?;
-                Ok(json!({
-                    "groups": groups.into_iter().map(|group| json!({ "name": group.name, "slug": group.slug, "storefront": group.storefront })).collect::<Vec<_>>(),
-                    "pages": pages,
-                    "header": header,
-                }))
-            }),
+            nav => inertia::lazy(crate::support::menus::menus),
         })
     }
 

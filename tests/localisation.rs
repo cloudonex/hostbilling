@@ -282,8 +282,7 @@ async fn visitors_see_content_in_their_language(app: Application) -> laravel::Re
         .await
         .assert_inertia()
         .equals("page.title", "Precios")
-        .equals("page.blocks.0.data.html", "<p>Planes</p>")
-        .equals("nav.header.0.title", "Precios");
+        .equals("page.blocks.0.data.html", "<p>Planes</p>");
     app.get("/hosting/shared-hosting")
         .with_session(spanish)
         .await

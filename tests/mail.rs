@@ -61,7 +61,9 @@ async fn light_brand_colours_get_dark_button_text(_app: Application) -> laravel:
 async fn notices_render_markdown_paragraphs(_app: Application) -> laravel::Result<()> {
     let notice = Notice::new("Your hosting is ready")
         .line("Plain <b>text</b> stays text.")
-        .markdown("**Log in** at [the panel](https://panel.example.com).\n\n- Change your password<script>x()</script>");
+        .markdown(
+            "**Log in** at [the panel](https://panel.example.com).\n\n- Change your password<script>x()</script>",
+        );
     let email = mail::render(notice)?;
     let html = email.html().expect("an HTML body");
     let text = email.text().expect("a text body");
@@ -70,7 +72,10 @@ async fn notices_render_markdown_paragraphs(_app: Application) -> laravel::Resul
     assert!(html.contains("<strong>Log in</strong>"), "{html}");
     assert!(html.contains("<li>Change your password</li>"), "{html}");
     assert!(!html.contains("<script>"));
-    assert!(text.contains("Log in at https://panel.example.com the panel."), "{text}");
+    assert!(
+        text.contains("Log in at https://panel.example.com the panel."),
+        "{text}"
+    );
 
     Ok(())
 }

@@ -171,11 +171,19 @@ export type ClientOption = { id: number; name: string; email: string };
 export type ServerOption = { id: number; name: string; module: string; hostname: string };
 export type ModuleInfo = { id: string; name: string; kind: string; available: boolean };
 
+/** A menu item as the site shows it (`support::navigation::Link`). */
+export type MenuLink = {
+    label: string;
+    /** `null` for a heading that only opens its submenu. */
+    url: string | null;
+    new_tab: boolean;
+    children: MenuLink[];
+};
+
 export type NavProps = {
     nav: {
-        groups: { name: string; slug: string; storefront: 'hosting' | 'store' }[];
-        pages: { slug: string; title: string }[];
-        header: { slug: string; title: string }[];
+        header: MenuLink[];
+        footer: MenuLink[];
     };
 };
 

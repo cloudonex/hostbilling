@@ -85,6 +85,12 @@ export const icons = {
             <path d="M2.5 10h19M6 15h4" />
         </svg>
     ),
+    menu: (
+        <svg {...base}>
+            <path d="M4 6h16M4 12h10M4 18h7" />
+            <path d="m16 15 3 3-3 3" />
+        </svg>
+    ),
     page: (
         <svg {...base}>
             <path d="M5 3h14v18H5z" />

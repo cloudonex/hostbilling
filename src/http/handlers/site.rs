@@ -11,22 +11,6 @@ use crate::support::markdown;
 use crate::support::{blocks, catalog};
 
 #[derive(Serialize, db::FromRow)]
-pub struct PageLink {
-    pub slug: String,
-    pub title: String,
-    #[serde(skip)]
-    #[db(json)]
-    pub translations: Value,
-}
-
-impl PageLink {
-    fn localize(mut self) -> Self {
-        Version::current(&self.translations).set(&mut self.title, "title");
-        self
-    }
-}
-
-#[derive(Serialize, db::FromRow)]
 pub struct Announcement {
     pub id: i64,
     pub slug: String,
@@ -204,24 +188,4 @@ pub async fn announcement(Params(slug): Params<String>) -> laravel::Result<Page>
     .localize();
 
     Ok(inertia::render("Site/Announcement", props! { announcement }))
-}
-
-pub async fn footer_pages() -> laravel::Result<Vec<PageLink>> {
-    let links: Vec<PageLink> = db::query!(
-        "SELECT slug, title, translations FROM pages WHERE published AND show_in_footer AND NOT is_home ORDER BY sort, title"
-    )
-    .select_as()
-    .await?;
-
-    Ok(links.into_iter().map(PageLink::localize).collect())
-}
-
-pub async fn header_pages() -> laravel::Result<Vec<PageLink>> {
-    let links: Vec<PageLink> = db::query!(
-        "SELECT slug, title, translations FROM pages WHERE published AND show_in_header AND NOT is_home ORDER BY sort, title"
-    )
-    .select_as()
-    .await?;
-
-    Ok(links.into_iter().map(PageLink::localize).collect())
 }

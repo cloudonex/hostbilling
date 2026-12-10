@@ -4,9 +4,10 @@ import { type ReactNode, useState } from 'react';
 import Flash from '@/components/Flash';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import Logo from '@/components/Logo';
+import { FooterMenu, HeaderMenu, MobileMenu } from '@/components/SiteMenu';
 import { ButtonLink } from '@/components/ui';
 import { useT } from '@/lib/i18n';
-import { groupUrl, type NavProps, type SharedProps } from '@/types';
+import type { NavProps, SharedProps } from '@/types';
 
 export default function SiteLayout({ children }: { children: ReactNode }) {
     const t = useT();
@@ -31,32 +32,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
             <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/90 backdrop-blur">
                 <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6">
                     <Logo name={app.name} />
-                    <nav className="hidden items-center gap-1 lg:flex">
-                        {nav.groups.map((group) => (
-                            <Link
-                                key={group.slug}
-                                href={groupUrl(group)}
-                                className="rounded-lg px-3 py-2 text-sm font-medium text-ink-700 hover:bg-slate-50 hover:text-ink-900"
-                            >
-                                {group.name}
-                            </Link>
-                        ))}
-                        <Link
-                            href="/domains"
-                            className="rounded-lg px-3 py-2 text-sm font-medium text-ink-700 hover:bg-slate-50 hover:text-ink-900"
-                        >
-                            {t('Domains')}
-                        </Link>
-                        {nav.header.map((page) => (
-                            <Link
-                                key={page.slug}
-                                href={`/${page.slug}`}
-                                className="rounded-lg px-3 py-2 text-sm font-medium text-ink-700 hover:bg-slate-50 hover:text-ink-900"
-                            >
-                                {page.title}
-                            </Link>
-                        ))}
-                    </nav>
+                    <HeaderMenu links={nav.header} />
                     <div className="flex items-center gap-2">
                         <LanguageSwitcher className="hidden md:inline-flex" />
                         {cart && (
@@ -111,27 +87,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                 </div>
                 {open && (
                     <div className="border-t border-slate-100 px-4 py-3 lg:hidden">
-                        {nav.groups.map((group) => (
-                            <Link
-                                key={group.slug}
-                                href={groupUrl(group)}
-                                className="block rounded-lg px-3 py-2 text-sm font-medium"
-                            >
-                                {group.name}
-                            </Link>
-                        ))}
-                        <Link href="/domains" className="block rounded-lg px-3 py-2 text-sm font-medium">
-                            {t('Domains')}
-                        </Link>
-                        {nav.header.map((page) => (
-                            <Link
-                                key={page.slug}
-                                href={`/${page.slug}`}
-                                className="block rounded-lg px-3 py-2 text-sm font-medium"
-                            >
-                                {page.title}
-                            </Link>
-                        ))}
+                        <MobileMenu links={nav.header} />
                         <Link
                             href={auth.user ? portal : '/login'}
                             className="block rounded-lg px-3 py-2 text-sm font-medium"
@@ -145,7 +101,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
             <main className="flex-1">{children}</main>
 
             <footer className="bg-ink-900 text-slate-300">
-                <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-4">
+                <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-5">
                     <div className="md:col-span-2">
                         <Logo name={app.name} light />
                         {branding?.tagline && (
@@ -167,39 +123,8 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                             </div>
                         )}
                     </div>
-                    <div>
-                        <p className="text-sm font-semibold text-white">{t('Hosting')}</p>
-                        <ul className="mt-3 space-y-2 text-sm">
-                            {nav.groups.map((group) => (
-                                <li key={group.slug}>
-                                    <Link href={groupUrl(group)} className="hover:text-white">
-                                        {group.name}
-                                    </Link>
-                                </li>
-                            ))}
-                            <li>
-                                <Link href="/domains" className="hover:text-white">
-                                    {t('Domain names')}
-                                </Link>
-                            </li>
-                        </ul>
-                    </div>
-                    <div>
-                        <p className="text-sm font-semibold text-white">{t('Company')}</p>
-                        <ul className="mt-3 space-y-2 text-sm">
-                            {nav.pages.map((page) => (
-                                <li key={page.slug}>
-                                    <Link href={`/${page.slug}`} className="hover:text-white">
-                                        {page.title}
-                                    </Link>
-                                </li>
-                            ))}
-                            <li>
-                                <Link href="/announcements" className="hover:text-white">
-                                    {t('Announcements')}
-                                </Link>
-                            </li>
-                        </ul>
+                    <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-3">
+                        <FooterMenu links={nav.footer} />
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-4 border-t border-white/10 px-4 py-6 text-center text-xs text-slate-500">

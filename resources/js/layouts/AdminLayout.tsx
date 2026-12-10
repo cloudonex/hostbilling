@@ -38,6 +38,7 @@ const sections: NavSection[] = [
         title: tk('Website'),
         items: [
             { label: tk('Pages'), href: '/admin/pages', icon: icons.page },
+            { label: tk('Menus'), href: '/admin/menus', icon: icons.menu },
             { label: tk('Announcements'), href: '/admin/announcements', icon: icons.quote },
             { label: tk('Media'), href: '/admin/media', icon: icons.image },
             { label: tk('Branding'), href: '/admin/branding', icon: icons.tag },

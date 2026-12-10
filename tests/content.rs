@@ -83,7 +83,8 @@ async fn admins_build_pages_and_unsafe_markup_is_removed(app: Application) -> la
     app.get("/")
         .await
         .assert_inertia()
-        .equals("nav.header.0.slug", "why-us");
+        .equals("nav.header.1.url", "/why-us")
+        .equals("nav.header.1.label", "Why us");
 
     Ok(())
 }
@@ -157,13 +158,10 @@ async fn announcements_are_written_in_markdown_and_shown_safely(app: Application
         .scalar()
         .await?
         .expect("announcement");
-    app.get(format!("/announcements/{slug}"))
-        .await
-        .assert_inertia()
-        .equals(
-            "announcement.body",
-            "<p><strong>Tonight</strong> at 2am.</p>\n<p><img src=\"x\"> <a rel=\"noopener noreferrer\">docs</a></p>\n",
-        );
+    app.get(format!("/announcements/{slug}")).await.assert_inertia().equals(
+        "announcement.body",
+        "<p><strong>Tonight</strong> at 2am.</p>\n<p><img src=\"x\"> <a rel=\"noopener noreferrer\">docs</a></p>\n",
+    );
     app.get("/announcements")
         .await
         .assert_inertia()
@@ -187,13 +185,19 @@ async fn page_text_blocks_are_written_in_markdown(app: Application) -> laravel::
 
     let response = app.get("/compare").await;
     let page = response.assert_inertia();
-    page.equals("page.blocks.0.data.markdown", "# Plans\n\n| Plan | Price |\n| --- | --- |\n| Basic | $1 |");
+    page.equals(
+        "page.blocks.0.data.markdown",
+        "# Plans\n\n| Plan | Price |\n| --- | --- |\n| Basic | $1 |",
+    );
     let html: serde_json::Value = db::query!("SELECT blocks FROM pages WHERE slug = 'compare'")
         .scalar()
         .await?
         .expect("page");
     let html = html[0]["data"]["html"].as_str().unwrap_or_default().to_owned();
-    assert!(html.starts_with("<h2>Plans</h2>") && html.contains("<td>Basic</td>"), "{html}");
+    assert!(
+        html.starts_with("<h2>Plans</h2>") && html.contains("<td>Basic</td>"),
+        "{html}"
+    );
 
     Ok(())
 }
