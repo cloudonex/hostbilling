@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
 import { DomainsTable, InvoicesTable, ServicesTable } from '@/components/Tables';
@@ -67,6 +67,14 @@ export default function Show({
                         <ButtonLink href={`/admin/domains/create?client=${client.id}`} variant="secondary">
                             {t('Add domain')}
                         </ButtonLink>
+                        {client.role !== 'admin' && (
+                            <Button
+                                variant="secondary"
+                                onClick={() => router.post(`/admin/clients/${client.id}/impersonation`)}
+                            >
+                                {t('Log in as client')}
+                            </Button>
+                        )}
                         <ButtonLink href={`/admin/invoices/create?client=${client.id}`}>{t('New invoice')}</ButtonLink>
                     </>
                 }

@@ -26,7 +26,8 @@ export type Branding = {
 export type SharedProps = {
     app: { name: string; currency: string; symbol: string; affiliates: boolean };
     branding: Branding;
-    auth: { user: AuthUser | null };
+    /** `impersonator` is the administrator signed in as this client, if one is. */
+    auth: { user: AuthUser | null; impersonator?: { name: string } | null };
     cart: string | null;
     errors: Record<string, string>;
     locale: {

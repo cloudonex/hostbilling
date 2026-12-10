@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import ImpersonationBanner from '@/components/ImpersonationBanner';
 import { type ReactNode, useState } from 'react';
 
 import Flash from '@/components/Flash';
@@ -18,6 +19,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
 
     return (
         <div className="flex min-h-screen flex-col bg-white">
+            <ImpersonationBanner />
             {branding?.announcement.text && (
                 <div className="bg-brand-600 px-4 py-2 text-center text-sm font-medium text-white">
                     {branding.announcement.url ? (

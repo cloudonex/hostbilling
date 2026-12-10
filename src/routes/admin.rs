@@ -17,6 +17,10 @@ pub fn routes(route: &mut Router) {
     route.get("/clients/{client}/edit", clients::edit);
     route.put("/clients/{client}", clients::update);
     route.post("/clients/{client}/credit", clients::adjust_credit);
+    route.post(
+        "/clients/{client}/impersonation",
+        crate::http::handlers::impersonation::store,
+    );
 
     route.get("/orders", orders::index);
     route.get("/orders/{order}", orders::show);

@@ -4,8 +4,10 @@ use laravel::inertia::{self, Inertia, Page};
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
+use laravel::session::Session;
 use laravel::validation::ValidRequest;
 
+use crate::http::handlers::impersonation;
 use crate::models::User;
 
 #[laravel::auth::page(login)]
@@ -88,7 +90,11 @@ pub async fn store(auth: Auth<User>, Valid(form): Valid<Registration>) -> larave
     Ok(Redirect::to("/client"))
 }
 
-pub async fn logout(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
+/// An administrator signed in as a client goes back to their own account instead of being signed out.
+pub async fn logout(auth: Auth<User>, session: Session, inertia: Inertia) -> laravel::Result<Redirect> {
+    if impersonation::impersonator(&session).await?.is_some() {
+        return impersonation::destroy(auth, session).await;
+    }
     auth.logout().await?;
     inertia.clear_history();
 

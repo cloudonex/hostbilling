@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
 
 import Flash from '@/components/Flash';
+import ImpersonationBanner from '@/components/ImpersonationBanner';
 import Logo from '@/components/Logo';
 import { cx } from '@/components/ui';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
@@ -86,6 +87,7 @@ export default function PanelLayout({
             )}
 
             <div className="lg:ps-64">
+                <ImpersonationBanner />
                 <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-8">
                     <button
                         type="button"

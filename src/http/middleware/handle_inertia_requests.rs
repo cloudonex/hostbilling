@@ -2,6 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
 
+use crate::http::handlers::impersonation;
 use crate::models::User;
 use crate::support::{branding, i18n, settings};
 
@@ -13,6 +14,10 @@ pub const REFRESH_TRANSLATIONS: &str = "refresh_translations";
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let user: Option<User> = request.user().await?;
+        let impersonator = match &user {
+            Some(_) => impersonation::impersonator(request.session()?).await?,
+            None => None,
+        };
         let settings = settings::get().await?;
         let branding = branding::get().await?;
         let session = request.session()?.clone();
@@ -63,6 +68,8 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "role": user.role,
                     "credit": user.credit,
                 })),
+                // The administrator signed in as this client, for the banner that takes them back.
+                "impersonator": impersonator.map(|admin| json!({ "name": admin.name })),
             }),
             cart => inertia::lazy(async move || session.get::<String>("cart_id")),
             nav => inertia::lazy(crate::support::menus::menus),

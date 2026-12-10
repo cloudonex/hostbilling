@@ -7,6 +7,7 @@ pub mod carts;
 pub mod checkouts;
 pub mod client;
 pub mod domains;
+pub mod impersonation;
 pub mod locale;
 pub mod payments;
 pub mod setup;
