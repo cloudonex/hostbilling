@@ -9,3 +9,4 @@ pub mod invoices;
 pub mod quote_pdfs;
 pub mod quotes;
 pub mod services;
+pub mod tickets;

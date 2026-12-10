@@ -10,3 +10,4 @@ pub mod provisioning;
 pub mod quotes;
 pub mod renewals;
 pub mod tax_ids;
+pub mod tickets;

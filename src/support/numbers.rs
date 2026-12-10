@@ -15,6 +15,11 @@ pub async fn assign(table: &str, id: i64, prefix: &str) -> laravel::Result<Strin
                 .update()
                 .await?
         }
+        "tickets" => {
+            db::query!("UPDATE tickets SET number = {number} WHERE id = {id}")
+                .update()
+                .await?
+        }
         "quotes" => {
             db::query!("UPDATE quotes SET number = {number} WHERE id = {id}")
                 .update()

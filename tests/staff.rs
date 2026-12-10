@@ -208,3 +208,40 @@ async fn switched_off_staff_are_shut_out(app: Application) -> laravel::Result<()
 
     Ok(())
 }
+
+/// Unmapped admin routes fall back to administrators only. That's safe, but a new page would be closed to every
+/// role by accident, so each route must get a deliberate line in `permissions::required`.
+#[test]
+fn every_admin_route_names_what_it_needs() {
+    use app::support::permissions::{Needs, required};
+
+    let source: String = std::fs::read_to_string("src/routes/admin.rs")
+        .unwrap()
+        .split_whitespace()
+        .collect();
+    // Only administrators manage staff and roles.
+    let administrators_only = ["/staff", "/roles"];
+    let mut unmapped = Vec::new();
+
+    for method in ["get", "post", "put", "patch", "delete"] {
+        for part in source.split(&format!(".{method}(\"")).skip(1) {
+            let route = part.split('"').next().unwrap();
+            if administrators_only.iter().any(|prefix| route.starts_with(prefix)) {
+                continue;
+            }
+            let path = format!("/admin{route}")
+                .split('/')
+                .map(|segment| if segment.starts_with('{') { "1" } else { segment })
+                .collect::<Vec<_>>()
+                .join("/");
+            if required(&method.to_uppercase(), &path) == Needs::Administrator {
+                unmapped.push(format!("{} /admin{route}", method.to_uppercase()));
+            }
+        }
+    }
+
+    assert!(
+        unmapped.is_empty(),
+        "give these a line in permissions::required: {unmapped:#?}"
+    );
+}

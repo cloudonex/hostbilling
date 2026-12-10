@@ -115,7 +115,7 @@ fn disk(name: &str) -> laravel::Result<Disk> {
     storage::disk(name)
 }
 
-fn clean_name(name: &str) -> String {
+pub fn clean_name(name: &str) -> String {
     let name: String = name
         .chars()
         .filter(|c| !c.is_control() && !matches!(c, '/' | '\\' | '"'))

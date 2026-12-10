@@ -158,3 +158,45 @@ pub async fn put_secrets(secrets: &Secrets) -> laravel::Result<()> {
 
     Ok(())
 }
+
+/// How the support desk behaves. Kept apart from the main settings, which their own page saves whole.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Support {
+    /// Closes a ticket this many days after staff answered with no reply from the client; 0 never does.
+    pub auto_close_days: i64,
+    /// Lets clients attach files to their tickets.
+    pub client_attachments: bool,
+}
+
+impl Default for Support {
+    fn default() -> Self {
+        Self {
+            auto_close_days: 7,
+            client_attachments: true,
+        }
+    }
+}
+
+pub async fn support() -> laravel::Result<Support> {
+    let value: Option<serde_json::Value> = db::query!("SELECT value FROM settings WHERE key = 'support'")
+        .scalar()
+        .await?;
+
+    Ok(value
+        .and_then(|value| serde_json::from_value(value).ok())
+        .unwrap_or_default())
+}
+
+pub async fn put_support(support: &Support) -> laravel::Result<()> {
+    let value = serde_json::to_value(support)?;
+
+    db::query!(
+        "INSERT INTO settings (key, value) VALUES ('support', {value})
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
+    )
+    .insert()
+    .await?;
+
+    Ok(())
+}

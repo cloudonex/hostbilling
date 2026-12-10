@@ -11,6 +11,7 @@ export default function ListFilters({
     statuses,
     labels = {},
     search = true,
+    extra = {},
 }: {
     path: string;
     meta: Meta;
@@ -18,12 +19,14 @@ export default function ListFilters({
     /** Untranslated labels for statuses whose value doesn't read well, such as `sign_ins`. */
     labels?: Record<string, string>;
     search?: boolean;
+    /** Other filters on the page, kept when the status or search changes. */
+    extra?: Record<string, string | null | undefined>;
 }) {
     const t = useT();
     const [q, setQ] = useState(meta.q ?? '');
     const go = (params: Record<string, string | null>) => {
         const query = Object.fromEntries(
-            Object.entries({ q: meta.q, status: meta.status, ...params }).filter(([, value]) => value),
+            Object.entries({ ...extra, q: meta.q, status: meta.status, ...params }).filter(([, value]) => value),
         );
         router.get(path, query as Record<string, string>, { preserveState: true });
     };

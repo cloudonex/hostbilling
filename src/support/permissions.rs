@@ -37,6 +37,17 @@ pub const GROUPS: &[(&str, &[(&str, &str)])] = &[
         ],
     ),
     (
+        tk("Support"),
+        &[
+            ("tickets.view", tk("See support tickets")),
+            ("tickets.manage", tk("Answer, assign and close tickets")),
+            (
+                "support.manage",
+                tk("Manage departments, canned replies and support settings"),
+            ),
+        ],
+    ),
+    (
         tk("Store and website"),
         &[
             ("catalog.manage", tk("Manage products, domain pricing and coupons")),
@@ -153,6 +164,9 @@ pub fn required(method: &str, path: &str) -> Needs {
         "quotes" if path.ends_with("/create") => Needs::Any(&["quotes.manage"]),
         "quotes" => either(&["quotes.view"], &["quotes.manage"]),
         "affiliates" => Needs::Any(&["affiliates.manage"]),
+        "tickets" if path.ends_with("/create") => Needs::Any(&["tickets.manage"]),
+        "tickets" => either(&["tickets.view"], &["tickets.manage"]),
+        "ticket-departments" | "canned-replies" | "support-settings" => Needs::Any(&["support.manage"]),
         "products" | "groups" | "tlds" | "coupons" => Needs::Any(&["catalog.manage"]),
         "pages" | "announcements" | "media" | "menus" | "branding" | "content" => Needs::Any(&["website.manage"]),
         // Pickers for images in products, pages and branding.

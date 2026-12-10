@@ -17,6 +17,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
                 { label: tk('Domains'), href: '/client/domains', icon: icons.globe },
                 { label: tk('Invoices'), href: '/client/invoices', icon: icons.invoice },
                 { label: tk('Quotes'), href: '/client/quotes', icon: icons.quote },
+                { label: tk('Support'), href: '/client/tickets', icon: icons.support },
             ],
         },
         {

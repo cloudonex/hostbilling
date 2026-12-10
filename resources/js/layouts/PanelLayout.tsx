@@ -11,7 +11,15 @@ import type { SharedProps } from '@/types';
 
 /** `label` and `title` are translation keys (mark them with tk()); they are translated when shown. */
 /** `also` lists other sections of the panel the item covers. */
-export type NavItem = { label: string; href: string; icon: ReactNode; exact?: boolean; also?: string[] };
+export type NavItem = {
+    label: string;
+    href: string;
+    icon: ReactNode;
+    exact?: boolean;
+    also?: string[];
+    /** A count beside the label, such as tickets waiting for a reply. */
+    count?: number | null;
+};
 export type NavSection = { title?: string; items: NavItem[] };
 
 export default function PanelLayout({
@@ -59,6 +67,11 @@ export default function PanelLayout({
                                     {item.icon}
                                 </span>
                                 {t(item.label)}
+                                {!!item.count && (
+                                    <span className="ms-auto rounded-full bg-brand-600 px-2 py-0.5 text-xs font-semibold text-white">
+                                        {item.count}
+                                    </span>
+                                )}
                             </Link>
                         ))}
                     </div>

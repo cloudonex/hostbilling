@@ -2,9 +2,9 @@ use laravel::http::middleware::LimitUploads;
 use laravel::prelude::*;
 
 use crate::http::handlers::admin::{
-    affiliates, announcements, audit_logs, billing_runs, branding, catalog, clients, dashboard, domains, invoice_pdfs,
-    invoices, localisation, media, media_library, menus, orders, pages, quote_pdfs, quotes, roles, servers, services,
-    settings, staff, tax_settings,
+    affiliates, announcements, audit_logs, billing_runs, branding, canned_replies, catalog, clients, dashboard,
+    domains, invoice_pdfs, invoices, localisation, media, media_library, menus, orders, pages, quote_pdfs, quotes,
+    roles, servers, services, settings, staff, support_settings, tax_settings, ticket_departments, tickets,
 };
 
 pub fn routes(route: &mut Router) {
@@ -119,6 +119,28 @@ pub fn routes(route: &mut Router) {
     route.put("/settings/localisation", localisation::update);
     route.get("/settings/tax", tax_settings::edit);
     route.put("/settings/tax", tax_settings::update);
+
+    route.get("/tickets", tickets::index);
+    route.get("/tickets/create", tickets::create);
+    route
+        .post("/tickets", tickets::store)
+        .middleware(LimitUploads::megabytes(crate::actions::tickets::MAX_UPLOAD_MB));
+    route.get("/tickets/{ticket}", tickets::show);
+    route.put("/tickets/{ticket}", tickets::update);
+    route.delete("/tickets/{ticket}", tickets::destroy);
+    route
+        .post("/tickets/{ticket}/replies", tickets::reply)
+        .middleware(LimitUploads::megabytes(crate::actions::tickets::MAX_UPLOAD_MB));
+    route.get("/tickets/{ticket}/attachments/{attachment}", tickets::attachment);
+    route.get("/ticket-departments", ticket_departments::index);
+    route.post("/ticket-departments", ticket_departments::store);
+    route.put("/ticket-departments/{department}", ticket_departments::update);
+    route.delete("/ticket-departments/{department}", ticket_departments::destroy);
+    route.put("/support-settings", support_settings::update);
+    route.get("/canned-replies", canned_replies::index);
+    route.post("/canned-replies", canned_replies::store);
+    route.put("/canned-replies/{reply}", canned_replies::update);
+    route.delete("/canned-replies/{reply}", canned_replies::destroy);
 
     route.get("/staff", staff::index);
     route.get("/staff/create", staff::create);

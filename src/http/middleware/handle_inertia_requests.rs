@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
@@ -26,6 +27,14 @@ impl inertia::Middleware for HandleInertiaRequests {
         let access = match &user {
             Some(user) if staff => permissions::Access::of(user).await?,
             _ => permissions::Access::default(),
+        };
+        // Tickets waiting on staff, for the badge beside Tickets in the admin menu.
+        let awaiting: Option<i64> = if access.can("tickets.view") {
+            db::query!("SELECT COUNT(*) FROM tickets WHERE status IN ('open', 'customer_reply')")
+                .scalar()
+                .await?
+        } else {
+            None
         };
         let switcher = settings.language_switcher;
         let choices = if switcher {
@@ -74,6 +83,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 })),
                 // What this member of staff may do, so the admin panel shows only that.
                 "access": staff.then_some(access),
+                "tickets_awaiting": awaiting,
                 // The administrator signed in as this client, for the banner that takes them back.
                 "impersonator": impersonator.map(|admin| json!({ "name": admin.name })),
             }),

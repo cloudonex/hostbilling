@@ -55,6 +55,25 @@ pub async fn domain(key: Uuid) -> laravel::Result<i64> {
     id.or_abort(404)
 }
 
+pub async fn ticket(key: Uuid) -> laravel::Result<i64> {
+    let id: Option<i64> = db::query!("SELECT id FROM tickets WHERE uuid = {key}").scalar().await?;
+    id.or_abort(404)
+}
+
+pub async fn department(key: Uuid) -> laravel::Result<i64> {
+    let id: Option<i64> = db::query!("SELECT id FROM ticket_departments WHERE uuid = {key}")
+        .scalar()
+        .await?;
+    id.or_abort(404)
+}
+
+pub async fn canned_reply(key: Uuid) -> laravel::Result<i64> {
+    let id: Option<i64> = db::query!("SELECT id FROM canned_replies WHERE uuid = {key}")
+        .scalar()
+        .await?;
+    id.or_abort(404)
+}
+
 pub async fn affiliate(key: Uuid) -> laravel::Result<i64> {
     let id: Option<i64> = db::query!("SELECT id FROM affiliates WHERE uuid = {key}")
         .scalar()

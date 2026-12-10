@@ -8,6 +8,17 @@ const base = {
 };
 
 export const icons = {
+    support: (
+        <svg {...base}>
+            <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l.9-4.6A8 8 0 1 1 21 12Z" />
+            <path d="M8.5 10.5h7M8.5 13.5h4.5" />
+        </svg>
+    ),
+    paperclip: (
+        <svg {...base}>
+            <path d="m21 11.5-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9" />
+        </svg>
+    ),
     image: (
         <svg {...base}>
             <rect x="3" y="4" width="18" height="16" rx="2" />

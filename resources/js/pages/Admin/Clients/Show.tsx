@@ -81,6 +81,11 @@ export default function Show({
                                 {t('Log in as client')}
                             </Button>
                         )}
+                        {can('tickets.manage') && (
+                            <ButtonLink href={`/admin/tickets/create?client=${client.uuid}`} variant="secondary">
+                                {t('Open ticket')}
+                            </ButtonLink>
+                        )}
                         {can('invoices.manage') && (
                             <ButtonLink href={`/admin/invoices/create?client=${client.uuid}`}>
                                 {t('New invoice')}

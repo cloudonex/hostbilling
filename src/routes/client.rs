@@ -1,7 +1,9 @@
+use laravel::http::middleware::LimitUploads;
 use laravel::prelude::*;
 
 use crate::http::handlers::client::{
     account, affiliate, credits, dashboard, domains, downloads, invoice_pdfs, invoices, quote_pdfs, quotes, services,
+    tickets,
 };
 use crate::http::handlers::payments;
 
@@ -24,6 +26,18 @@ pub fn routes(route: &mut Router) {
     route.get("/quotes/{quote}", quotes::show);
     route.get("/quotes/{quote}/pdf", quote_pdfs::show);
     route.post("/quotes/{quote}/response", quotes::respond);
+    route.get("/tickets", tickets::index);
+    route.get("/tickets/create", tickets::create);
+    route
+        .post("/tickets", tickets::store)
+        .middleware(LimitUploads::megabytes(crate::actions::tickets::MAX_UPLOAD_MB));
+    route.get("/tickets/{ticket}", tickets::show);
+    route
+        .post("/tickets/{ticket}/replies", tickets::reply)
+        .middleware(LimitUploads::megabytes(crate::actions::tickets::MAX_UPLOAD_MB));
+    route.post("/tickets/{ticket}/closure", tickets::close);
+    route.post("/tickets/{ticket}/rating", tickets::rate);
+    route.get("/tickets/{ticket}/attachments/{attachment}", tickets::attachment);
     route.get("/affiliate", affiliate::show);
     route.post("/affiliate", affiliate::store);
     route.post("/affiliate/withdrawal", affiliate::withdraw);

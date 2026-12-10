@@ -3,6 +3,7 @@ pub mod announcements;
 pub mod audit_logs;
 pub mod billing_runs;
 pub mod branding;
+pub mod canned_replies;
 pub mod catalog;
 pub mod clients;
 pub mod dashboard;
@@ -22,7 +23,10 @@ pub mod servers;
 pub mod services;
 pub mod settings;
 pub mod staff;
+pub mod support_settings;
 pub mod tax_settings;
+pub mod ticket_departments;
+pub mod tickets;
 
 #[laravel::query]
 pub struct Filters {
@@ -63,12 +67,13 @@ impl Filters {
 #[derive(serde::Serialize, laravel::db::FromRow)]
 pub struct ClientOption {
     pub id: i64,
+    pub uuid: laravel::str::Uuid,
     pub name: String,
     pub email: String,
 }
 
 pub async fn clients_options() -> laravel::Result<Vec<ClientOption>> {
-    laravel::db::query!("SELECT id, uuid, name, email FROM users ORDER BY name LIMIT 2000")
+    laravel::db::query!("SELECT id, uuid, name, email FROM users WHERE role = 'client' ORDER BY name LIMIT 2000")
         .select_as()
         .await
 }

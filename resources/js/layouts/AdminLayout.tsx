@@ -1,9 +1,11 @@
+import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import { icons } from '@/components/icons';
 import PanelLayout, { type NavItem, type NavSection } from '@/layouts/PanelLayout';
 import { type Ability, useCan } from '@/lib/access';
 import { tk, useT } from '@/lib/i18n';
+import type { SharedProps } from '@/types';
 
 /** Each item names what it needs; staff see only what their role allows. */
 const sections: (Omit<NavSection, 'items'> & { items: (NavItem & { can?: Ability[] })[] })[] = [
@@ -26,6 +28,19 @@ const sections: (Omit<NavSection, 'items'> & { items: (NavItem & { can?: Ability
             { label: tk('Quotes'), href: '/admin/quotes', icon: icons.quote, can: ['quotes.view'] },
             { label: tk('Payments'), href: '/admin/payments', icon: icons.money, can: ['invoices.view'] },
             { label: tk('Affiliates'), href: '/admin/affiliates', icon: icons.gift, can: ['affiliates.manage'] },
+        ],
+    },
+    {
+        title: tk('Support'),
+        items: [
+            { label: tk('Tickets'), href: '/admin/tickets', icon: icons.support, can: ['tickets.view'] },
+            {
+                label: tk('Departments & replies'),
+                href: '/admin/ticket-departments',
+                also: ['/admin/canned-replies'],
+                icon: icons.menu,
+                can: ['support.manage'],
+            },
         ],
     },
     {
@@ -66,8 +81,14 @@ const sections: (Omit<NavSection, 'items'> & { items: (NavItem & { can?: Ability
 export default function AdminLayout({ children }: { children: ReactNode }) {
     const t = useT();
     const can = useCan();
+    const awaiting = usePage<SharedProps>().props.auth.tickets_awaiting;
     const allowed: NavSection[] = sections
-        .map((section) => ({ ...section, items: section.items.filter((item) => !item.can || can(item.can)) }))
+        .map((section) => ({
+            ...section,
+            items: section.items
+                .filter((item) => !item.can || can(item.can))
+                .map((item) => (item.href === '/admin/tickets' ? { ...item, count: awaiting } : item)),
+        }))
         .filter((section) => section.items.length > 0);
 
     return (

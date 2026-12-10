@@ -32,7 +32,13 @@ export type SharedProps = {
     branding: Branding;
     /** `impersonator` is the administrator signed in as this client, if one is. */
     /** `access` is what a member of staff may do; clients and visitors have none. */
-    auth: { user: AuthUser | null; impersonator?: { name: string } | null; access?: Access | null };
+    auth: {
+        user: AuthUser | null;
+        impersonator?: { name: string } | null;
+        access?: Access | null;
+        /** Tickets waiting on staff, for staff who may see tickets. */
+        tickets_awaiting?: number | null;
+    };
     cart: string | null;
     errors: Record<string, string>;
     locale: {
@@ -178,7 +184,7 @@ export type Meta = {
     pages: number;
 };
 
-export type ClientOption = { id: number; name: string; email: string };
+export type ClientOption = { id: number; uuid: string; name: string; email: string };
 export type ServerOption = { id: number; name: string; module: string; hostname: string };
 export type ModuleInfo = { id: string; name: string; kind: string; available: boolean };
 
