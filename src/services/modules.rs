@@ -15,7 +15,7 @@ pub struct ModuleInfo {
     pub available: bool,
 }
 
-pub const MODULES: [ModuleInfo; 7] = [
+pub const MODULES: [ModuleInfo; 3] = [
     ModuleInfo {
         id: "manual",
         name: tk("Manual provisioning"),
@@ -33,30 +33,6 @@ pub const MODULES: [ModuleInfo; 7] = [
         name: "Aeflow",
         kind: "any",
         available: true,
-    },
-    ModuleInfo {
-        id: "directadmin",
-        name: "DirectAdmin",
-        kind: "shared",
-        available: false,
-    },
-    ModuleInfo {
-        id: "plesk",
-        name: "Plesk",
-        kind: "shared",
-        available: false,
-    },
-    ModuleInfo {
-        id: "virtualizor",
-        name: "Virtualizor",
-        kind: "vps",
-        available: false,
-    },
-    ModuleInfo {
-        id: "proxmox",
-        name: "Proxmox VE",
-        kind: "vps",
-        available: false,
     },
 ];
 
