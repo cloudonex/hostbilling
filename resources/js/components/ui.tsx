@@ -53,23 +53,33 @@ export function ButtonLink({
     size = 'md',
     className,
     children,
+    download = false,
 }: {
     href: string;
     variant?: Variant;
     size?: keyof typeof SIZES;
     className?: string;
     children: ReactNode;
+    /** A file to save, such as a PDF: a plain link the browser follows, not an Inertia visit. */
+    download?: boolean;
 }) {
+    const classes = cx(
+        'inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition',
+        VARIANTS[variant],
+        SIZES[size],
+        className,
+    );
+
+    if (download) {
+        return (
+            <a href={href} download className={classes}>
+                {children}
+            </a>
+        );
+    }
+
     return (
-        <Link
-            href={href}
-            className={cx(
-                'inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition',
-                VARIANTS[variant],
-                SIZES[size],
-                className,
-            )}
-        >
+        <Link href={href} className={classes}>
             {children}
         </Link>
     );

@@ -1,4 +1,4 @@
-use laravel::mail::{self, Mailable, Message};
+use laravel::mail::{self, Attachment, Mailable, Message};
 use laravel::view::{Html, data, view};
 use serde::Serialize;
 
@@ -60,6 +60,7 @@ pub struct Notice {
     pub lines: Vec<Line>,
     pub details: Vec<(String, String)>,
     pub action: Option<(String, String)>,
+    pub attachments: Vec<Attachment>,
     pub brand: Brand,
 }
 
@@ -75,6 +76,7 @@ impl Notice {
             lines: Vec::new(),
             details: Vec::new(),
             action: None,
+            attachments: Vec::new(),
             brand: Brand::default(),
         }
     }
@@ -108,6 +110,11 @@ impl Notice {
         self
     }
 
+    pub fn attach(mut self, attachment: Option<Attachment>) -> Self {
+        self.attachments.extend(attachment);
+        self
+    }
+
     pub async fn send_to(mut self, email: &str) -> laravel::Result<()> {
         self.brand = Brand::current().await?;
         mail::to(email).queue(self).await?;
@@ -130,7 +137,12 @@ impl Mailable for Notice {
             })
             .collect();
 
-        Ok(Message::new().subject(&self.subject).view(
+        let message = self
+            .attachments
+            .iter()
+            .fold(Message::new(), |message, attachment| message.attach(attachment.clone()));
+
+        Ok(message.subject(&self.subject).view(
             view(
                 "mail.notice",
                 data! {

@@ -4,6 +4,7 @@ pub mod credits;
 pub mod dashboard;
 pub mod domains;
 pub mod downloads;
+pub mod invoice_pdfs;
 pub mod invoices;
 pub mod quotes;
 pub mod services;

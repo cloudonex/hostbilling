@@ -2,7 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 
 import InvoiceDocument, { type Party } from '@/components/InvoiceDocument';
 import RichText from '@/components/RichText';
-import { Button, Card, CardHeader } from '@/components/ui';
+import { Button, ButtonLink, Card, CardHeader } from '@/components/ui';
 import ClientLayout from '@/layouts/ClientLayout';
 import { useMoney } from '@/lib/format';
 import { useT } from '@/lib/i18n';
@@ -32,9 +32,14 @@ export default function Show({ invoice, items, payments, balance, company, clien
                 <Link href="/client/invoices" className="text-sm font-medium text-ink-500 hover:text-ink-900">
                     <span className="inline-block rtl:-scale-x-100">←</span> {t('Invoices')}
                 </Link>
-                <Button variant="secondary" size="sm" onClick={() => window.print()}>
-                    {t('Print / Save PDF')}
-                </Button>
+                <div className="flex gap-2">
+                    <ButtonLink href={`/client/invoices/${invoice.uuid}/pdf`} download variant="secondary" size="sm">
+                        {t('Download PDF')}
+                    </ButtonLink>
+                    <Button variant="secondary" size="sm" onClick={() => window.print()}>
+                        {t('Print')}
+                    </Button>
+                </div>
             </div>
 
             {placed && (

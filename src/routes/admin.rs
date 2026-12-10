@@ -2,8 +2,9 @@ use laravel::http::middleware::LimitUploads;
 use laravel::prelude::*;
 
 use crate::http::handlers::admin::{
-    affiliates, announcements, audit_logs, billing_runs, branding, catalog, clients, dashboard, domains, invoices,
-    localisation, media, media_library, menus, orders, pages, quotes, servers, services, settings, tax_settings,
+    affiliates, announcements, audit_logs, billing_runs, branding, catalog, clients, dashboard, domains, invoice_pdfs,
+    invoices, localisation, media, media_library, menus, orders, pages, quotes, servers, services, settings,
+    tax_settings,
 };
 
 pub fn routes(route: &mut Router) {
@@ -44,6 +45,7 @@ pub fn routes(route: &mut Router) {
     route.get("/invoices/create", invoices::create);
     route.post("/invoices", invoices::store);
     route.get("/invoices/{invoice}", invoices::show);
+    route.get("/invoices/{invoice}/pdf", invoice_pdfs::show);
     route.put("/invoices/{invoice}", invoices::update);
     route.post("/invoices/{invoice}/payments", invoices::add_payment);
     route.post("/invoices/{invoice}/reminder", invoices::remind);

@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 
 import InvoiceDocument, { type Party } from '@/components/InvoiceDocument';
 import MarkdownEditor from '@/components/MarkdownEditor';
-import { Button, Card, CardHeader, Field, Input, Select } from '@/components/ui';
+import { Button, ButtonLink, Card, CardHeader, Field, Input, Select } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
 import { fromCents, toCents, useMoney } from '@/lib/format';
 import { tk, useT } from '@/lib/i18n';
@@ -68,6 +68,9 @@ function ShowPage({ invoice, items, payments, balance, company, client, notes }:
                             {t('Email to client')}
                         </Button>
                     )}
+                    <ButtonLink href={`/admin/invoices/${invoice.uuid}/pdf`} download variant="secondary" size="sm">
+                        {t('Download PDF')}
+                    </ButtonLink>
                     <Button variant="secondary" size="sm" onClick={() => window.print()}>
                         {t('Print')}
                     </Button>

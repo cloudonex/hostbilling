@@ -4,7 +4,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Dates, Timestamp, ToSpan};
 use serde::Serialize;
 
-use crate::actions::{activity, affiliates, provisioning};
+use crate::actions::{activity, affiliates, invoice_pdfs, provisioning};
 use crate::mail::{self, Notice};
 use crate::models::User;
 use crate::support::i18n;
@@ -340,6 +340,7 @@ async fn notify_paid(invoice_id: i64) -> laravel::Result<()> {
     )
     .await?;
 
+    let pdf = invoice_pdfs::attachment(&invoice).await;
     let locale = i18n::for_user(invoice.user_id).await?;
     let notice = i18n::using(&locale, || {
         Notice::new(i18n::t_with(
@@ -353,6 +354,7 @@ async fn notify_paid(invoice_id: i64) -> laravel::Result<()> {
             i18n::t("View invoice"),
             mail::url(&format!("/client/invoices/{}", invoice.uuid)),
         )
+        .attach(pdf)
     });
 
     notice.send_to(&email).await
@@ -365,6 +367,7 @@ pub async fn notify_created(invoice: &Invoice) -> laravel::Result<()> {
         .await?
         .unwrap_or_default();
 
+    let pdf = invoice_pdfs::attachment(invoice).await;
     let locale = i18n::for_user(invoice.user_id).await?;
     let notice = i18n::using(&locale, || {
         Notice::new(i18n::t_with("Invoice :number is ready", &[("number", &invoice.number)]))
@@ -379,6 +382,7 @@ pub async fn notify_created(invoice: &Invoice) -> laravel::Result<()> {
                 i18n::t("Pay invoice"),
                 mail::url(&format!("/client/invoices/{}", invoice.uuid)),
             )
+            .attach(pdf)
     });
 
     notice.send_to(&email).await

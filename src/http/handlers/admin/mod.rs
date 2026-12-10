@@ -7,6 +7,7 @@ pub mod catalog;
 pub mod clients;
 pub mod dashboard;
 pub mod domains;
+pub mod invoice_pdfs;
 pub mod invoices;
 pub mod localisation;
 pub mod media;
