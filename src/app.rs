@@ -1,9 +1,10 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::{HandleInertiaRequests, set_locale};
+use crate::http::middleware::{HandleInertiaRequests, audit_changes, set_locale};
 use crate::models::User;
 use crate::routes;
+use crate::support::audit;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -21,10 +22,18 @@ pub fn configure() -> ApplicationBuilder {
                 .channels(routes::channels::routes)
                 .health("/up");
         })
+        .with_errors(|errors, _| {
+            // Marks responses made for an error, so the audit log leaves out what was refused.
+            errors.respond(|mut response, _error, _request| {
+                response.extensions_mut().insert(audit::Refused);
+                response
+            });
+        })
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
                 web.append(set_locale);
                 web.append(inertia::middleware(HandleInertiaRequests));
+                web.append(audit_changes);
             });
         })
 }

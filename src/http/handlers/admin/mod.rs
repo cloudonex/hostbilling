@@ -1,5 +1,6 @@
 pub mod affiliates;
 pub mod announcements;
+pub mod audit_logs;
 pub mod billing_runs;
 pub mod branding;
 pub mod catalog;

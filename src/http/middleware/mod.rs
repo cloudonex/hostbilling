@@ -8,8 +8,9 @@ use laravel::session::Session;
 pub use handle_inertia_requests::{HandleInertiaRequests, REFRESH_TRANSLATIONS};
 
 use crate::actions::affiliates;
+use crate::http::handlers::impersonation;
 use crate::models::User;
-use crate::support::{i18n, settings};
+use crate::support::{audit, i18n, settings};
 
 pub const AFFILIATE_KEY: &str = "affiliate_id";
 
@@ -87,3 +88,54 @@ pub async fn set_locale(request: Request, next: Next) -> laravel::Result<Respons
 }
 
 pub const LOCALE_KEY: &str = "locale";
+
+/// Writes the audit log: each request by staff that changes something and succeeds, in the admin area or while
+/// signed in as a client. A request refused by validation changed nothing and isn't recorded.
+#[middleware]
+pub async fn audit_changes(session: Session, request: Request, next: Next) -> laravel::Result<Response> {
+    let method = request.method().as_str().to_owned();
+    if matches!(method.as_str(), "GET" | "HEAD" | "OPTIONS") {
+        return Ok(next.run(request).await);
+    }
+
+    let user: Option<User> = request.user().await?;
+    let impersonator = match &user {
+        Some(_) => impersonation::impersonator(&session).await?,
+        None => None,
+    };
+    let (actor, client) = match (user, impersonator) {
+        (Some(client), Some(admin)) => (admin, Some(client)),
+        (Some(user), None) if user.is_admin() => (user, None),
+        _ => return Ok(next.run(request).await),
+    };
+    let path = request.uri().path().to_owned();
+    // Named now: after a delete the record can't be looked up.
+    let subject = audit::subject(&path).await?;
+    let ip = Some(request.ip().to_string());
+    let user_agent = request.header("user-agent").map(str::to_owned);
+
+    let response = next.run(request).await;
+
+    let detail = audit::take_detail(&session);
+    let refused = response.extensions().get::<audit::Refused>().is_some();
+    if response.status().is_client_error() || response.status().is_server_error() || refused {
+        return Ok(response);
+    }
+
+    let (action, description) = audit::describe(&method, &path);
+    audit::record(audit::Entry {
+        actor: &actor,
+        client: client.as_ref(),
+        action,
+        description,
+        subject,
+        detail,
+        method: &method,
+        path: &path,
+        ip,
+        user_agent,
+    })
+    .await?;
+
+    Ok(response)
+}

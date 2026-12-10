@@ -49,6 +49,7 @@ const sections: NavSection[] = [
         items: [
             { label: tk('Servers & modules'), href: '/admin/servers', icon: icons.cpu },
             { label: tk('Settings'), href: '/admin/settings', icon: icons.cog },
+            { label: tk('Audit log'), href: '/admin/audit-log', icon: icons.shield },
         ],
     },
 ];

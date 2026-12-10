@@ -2,13 +2,14 @@ use laravel::http::middleware::LimitUploads;
 use laravel::prelude::*;
 
 use crate::http::handlers::admin::{
-    affiliates, announcements, billing_runs, branding, catalog, clients, dashboard, domains, invoices, localisation,
-    media, media_library, menus, orders, pages, quotes, servers, services, settings,
+    affiliates, announcements, audit_logs, billing_runs, branding, catalog, clients, dashboard, domains, invoices,
+    localisation, media, media_library, menus, orders, pages, quotes, servers, services, settings,
 };
 
 pub fn routes(route: &mut Router) {
     route.get("", dashboard::show);
     route.post("/billing-run", billing_runs::store);
+    route.get("/audit-log", audit_logs::index);
 
     route.get("/clients", clients::index);
     route.get("/clients/create", clients::create);

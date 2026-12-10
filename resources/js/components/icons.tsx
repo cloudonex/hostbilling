@@ -115,4 +115,10 @@ export const icons = {
             <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
         </svg>
     ),
+    shield: (
+        <svg {...base}>
+            <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6Z" />
+            <path d="m9 12 2 2 4-4" />
+        </svg>
+    ),
 };

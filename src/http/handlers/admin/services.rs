@@ -1,6 +1,7 @@
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::session::Session;
 use laravel::time::civil::Date;
 use serde::Serialize;
 
@@ -8,7 +9,7 @@ use super::Filters;
 use crate::actions::{licenses, provisioning};
 use crate::http::handlers::client::dashboard::InvoiceRow;
 use crate::models::Service;
-use crate::support::i18n;
+use crate::support::{audit, i18n};
 use crate::support::{catalog, cycle};
 
 #[derive(Serialize, db::FromRow)]
@@ -221,7 +222,11 @@ pub struct ModuleCommand {
     pub reason: Option<String>,
 }
 
-pub async fn command(Params(id): Params<i64>, Valid(form): Valid<ModuleCommand>) -> laravel::Result<Redirect> {
+pub async fn command(
+    Params(id): Params<i64>,
+    session: Session,
+    Valid(form): Valid<ModuleCommand>,
+) -> laravel::Result<Redirect> {
     let service = Service::find(id).await?.or_abort(404)?;
 
     let result = match form.action.as_str() {
@@ -230,6 +235,19 @@ pub async fn command(Params(id): Params<i64>, Valid(form): Valid<ModuleCommand>)
         "deliver" => provisioning::deliver_now(id).await,
         action => provisioning::run_action(id, action, form.reason.as_deref()).await,
     };
+
+    let reason = form.reason.as_deref().filter(|reason| !reason.trim().is_empty());
+    let outcome = match &result {
+        Ok(()) => String::new(),
+        Err(error) => format!(", failed: {error}"),
+    };
+    audit::detail(
+        &session,
+        match reason {
+            Some(reason) => format!("{} ({reason}){outcome}", form.action),
+            None => format!("{}{outcome}", form.action),
+        },
+    );
 
     match result {
         Ok(()) => inertia::flash("success", i18n::t_with("Done: :action.", &[("action", &form.action)]))?,

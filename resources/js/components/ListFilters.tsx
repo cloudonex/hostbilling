@@ -9,11 +9,14 @@ export default function ListFilters({
     path,
     meta,
     statuses,
+    labels = {},
     search = true,
 }: {
     path: string;
     meta: Meta;
     statuses: string[];
+    /** Untranslated labels for statuses whose value doesn't read well, such as `sign_ins`. */
+    labels?: Record<string, string>;
     search?: boolean;
 }) {
     const t = useT();
@@ -39,13 +42,14 @@ export default function ListFilters({
                         type="button"
                         onClick={() => go({ status: status || null })}
                         className={cx(
-                            'rounded-full px-3 py-1 text-xs font-semibold capitalize',
+                            'rounded-full px-3 py-1 text-xs font-semibold',
+                            !labels[status] && 'capitalize',
                             (meta.status ?? '') === status
                                 ? 'bg-ink-900 text-white'
                                 : 'text-ink-500 hover:bg-slate-100',
                         )}
                     >
-                        {status ? t(status.replace(/_/g, ' ')) : t('All')}
+                        {status ? t(labels[status] ?? status.replace(/_/g, ' ')) : t('All')}
                     </button>
                 ))}
             </div>

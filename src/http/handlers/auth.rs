@@ -9,6 +9,7 @@ use laravel::validation::ValidRequest;
 
 use crate::http::handlers::impersonation;
 use crate::models::User;
+use crate::support::audit;
 
 #[laravel::auth::page(login)]
 pub async fn login() -> Page {
@@ -48,6 +49,22 @@ pub async fn authenticate(auth: Auth<User>, login: ValidRequest<Login>) -> larav
     rate_limit::clear(&key).await?;
 
     if user.is_admin() {
+        // The audit middleware only knows who made a request once they are signed in, so staff sign-ins are
+        // recorded here.
+        let request = login.request();
+        audit::record(audit::Entry {
+            actor: &user,
+            client: None,
+            action: "auth.login",
+            description: audit::describe("POST", "/login").1,
+            subject: None,
+            detail: None,
+            method: "POST",
+            path: "/login",
+            ip: Some(request.ip().to_string()),
+            user_agent: request.header("user-agent").map(str::to_owned),
+        })
+        .await?;
         return Ok(Redirect::intended(crate::http::handlers::admin::dashboard::show, ()));
     }
 
