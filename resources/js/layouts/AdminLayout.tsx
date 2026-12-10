@@ -48,8 +48,7 @@ const sections: NavSection[] = [
         title: tk('System'),
         items: [
             { label: tk('Servers & modules'), href: '/admin/servers', icon: icons.cpu },
-            { label: tk('Settings'), href: '/admin/settings', icon: icons.cog, exact: true },
-            { label: tk('Languages'), href: '/admin/settings/localisation', icon: icons.globe },
+            { label: tk('Settings'), href: '/admin/settings', icon: icons.cog },
         ],
     },
 ];

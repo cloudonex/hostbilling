@@ -1,6 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
+import SettingsTabs from '@/components/SettingsTabs';
 import { Button, Card, CardHeader, Checkbox, cx, Field, PageHeader, Select } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
 import { useT } from '@/lib/i18n';
@@ -44,12 +45,11 @@ export default function Localisation({ localisation, languages }: Props) {
     return (
         <AdminLayout>
             <Head title={t('Languages')} />
-            <PageHeader
-                title={t('Languages')}
-                description={t(
-                    'Choose the language of your website, client area and emails, and whether visitors can switch.',
-                )}
-            />
+            <PageHeader title={t('Settings')} />
+            <SettingsTabs current="languages" />
+            <p className="mb-6 text-sm text-ink-500">
+                {t('Choose the language of your website, client area and emails, and whether visitors can switch.')}
+            </p>
             <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
                 <div className="space-y-6">
                     <Card>
