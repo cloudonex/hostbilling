@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="{{ page.props.locale.current if page.props.locale else 'en' }}" dir="{{ page.props.locale.dir if page.props.locale else 'ltr' }}"{% if page.props.branding %} style="{{ page.props.branding.css }}"{% endif %}>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        {% if page.props.branding %}
+        <meta name="theme-color" content="{{ page.props.branding.primary_color }}">
+        <link rel="icon" href="{{ page.props.branding.favicon_url or '/favicon.ico' }}">
+        <link rel="preconnect" href="https://fonts.bunny.net">
+        <link rel="stylesheet" href="{{ page.props.branding.fonts_url }}">
+        <link rel="stylesheet" href="https://fonts.bunny.net/css?family=noto-sans-arabic:400,500,600,700,800" data-rtl-font{% if not page.props.locale or page.props.locale.dir != 'rtl' %} media="not all"{% endif %}>
+        {% endif %}
+
+        {{ vite_react_refresh() }}
+        {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
+        {{ inertia_head }}
+    </head>
+    <body>
+        {{ inertia }}
+    </body>
+</html>

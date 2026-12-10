@@ -1,0 +1,136 @@
+@import 'tailwindcss';
+
+@source '../js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+
+@theme {
+    --font-sans:
+        'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+    --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+    --color-brand-50: #f3f1ff;
+    --color-brand-100: #e9e5ff;
+    --color-brand-200: #d5ceff;
+    --color-brand-300: #b5a6ff;
+    --color-brand-400: #9274ff;
+    --color-brand-500: #733ffe;
+    --color-brand-600: #6420f5;
+    --color-brand-700: #5512db;
+    --color-brand-800: #4611b3;
+    --color-brand-900: #3b1192;
+    --color-brand-950: #220764;
+
+    --radius-brand: 0.75rem;
+
+    --color-ink-900: #14112b;
+    --color-ink-700: #3d3a56;
+    --color-ink-500: #6f6c87;
+}
+
+@layer base {
+    body {
+        @apply bg-slate-50 text-ink-900 antialiased;
+    }
+
+    h1,
+    h2,
+    h3 {
+        @apply font-display;
+    }
+}
+
+/* Text written in the markdown editor (components/MarkdownEditor), as edited and as shown. */
+@layer components {
+    .rich-text {
+        @apply text-base leading-7 text-ink-700;
+    }
+    .rich-text > * + * {
+        @apply mt-4;
+    }
+    .rich-text h2 {
+        @apply mt-10 text-3xl font-extrabold tracking-tight text-ink-900;
+    }
+    .rich-text h3 {
+        @apply mt-8 text-xl font-bold text-ink-900;
+    }
+    .rich-text h4 {
+        @apply mt-6 font-bold text-ink-900;
+    }
+    .rich-text > :first-child {
+        @apply mt-0;
+    }
+    .rich-text a {
+        @apply font-medium text-brand-600 underline decoration-brand-300 underline-offset-2 hover:text-brand-700;
+    }
+    .rich-text ul {
+        @apply list-disc ps-6;
+    }
+    .rich-text ol {
+        @apply list-decimal ps-6;
+    }
+    .rich-text li + li {
+        @apply mt-1.5;
+    }
+    .rich-text li > p {
+        @apply m-0;
+    }
+    .rich-text blockquote {
+        @apply border-s-4 border-brand-300 ps-4 text-ink-900 italic;
+    }
+    .rich-text img {
+        @apply h-auto max-w-full rounded-brand;
+    }
+    .rich-text img.ProseMirror-selectednode {
+        @apply ring-2 ring-brand-500;
+    }
+    .rich-text hr {
+        @apply my-8 border-slate-200;
+    }
+    .rich-text mark {
+        @apply rounded-sm bg-amber-100 px-0.5 text-inherit;
+    }
+    .rich-text strong {
+        @apply font-semibold text-ink-900;
+    }
+    .rich-text code {
+        @apply rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.875em] text-ink-900;
+    }
+    .rich-text pre {
+        @apply overflow-x-auto rounded-brand bg-ink-900 p-4 text-sm leading-6 text-slate-100;
+        direction: ltr;
+    }
+    .rich-text pre code {
+        @apply bg-transparent p-0 text-inherit;
+    }
+    .rich-text table {
+        @apply w-full border-collapse text-sm;
+    }
+    .rich-text th,
+    .rich-text td {
+        @apply border border-slate-200 px-3 py-2 text-start align-top;
+    }
+    .rich-text th {
+        @apply bg-slate-50 font-semibold text-ink-900;
+    }
+    .rich-text th > p,
+    .rich-text td > p {
+        @apply m-0;
+    }
+    .rich-text .selectedCell {
+        @apply bg-brand-50;
+    }
+    .rich-text.compact {
+        @apply text-sm leading-6;
+    }
+    .rich-text.compact > * + * {
+        @apply mt-2;
+    }
+    .rich-text p.is-editor-empty:first-child::before {
+        @apply pointer-events-none float-start h-0 text-slate-400;
+        content: attr(data-placeholder);
+    }
+}

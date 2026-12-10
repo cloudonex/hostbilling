@@ -1,0 +1,67 @@
+pub mod affiliates;
+pub mod announcements;
+pub mod billing_runs;
+pub mod branding;
+pub mod catalog;
+pub mod clients;
+pub mod dashboard;
+pub mod domains;
+pub mod invoices;
+pub mod localisation;
+pub mod media;
+pub mod media_library;
+pub mod orders;
+pub mod pages;
+pub mod quotes;
+pub mod servers;
+pub mod services;
+pub mod settings;
+
+#[laravel::query]
+pub struct Filters {
+    pub q: Option<String>,
+    pub status: Option<String>,
+    #[default = 1]
+    #[validate(min_value(1))]
+    pub page: i64,
+}
+
+impl Filters {
+    pub const PER_PAGE: i64 = 25;
+
+    pub fn offset(&self) -> i64 {
+        (self.page - 1) * Self::PER_PAGE
+    }
+
+    pub fn search(&self) -> Option<String> {
+        self.q
+            .as_ref()
+            .map(|q| q.trim())
+            .filter(|q| !q.is_empty())
+            .map(|q| format!("%{q}%"))
+    }
+
+    pub fn meta(&self, total: i64) -> serde_json::Value {
+        serde_json::json!({
+            "q": self.q,
+            "status": self.status,
+            "page": self.page,
+            "per_page": Self::PER_PAGE,
+            "total": total,
+            "pages": ((total + Self::PER_PAGE - 1) / Self::PER_PAGE).max(1),
+        })
+    }
+}
+
+#[derive(serde::Serialize, laravel::db::FromRow)]
+pub struct ClientOption {
+    pub id: i64,
+    pub name: String,
+    pub email: String,
+}
+
+pub async fn clients_options() -> laravel::Result<Vec<ClientOption>> {
+    laravel::db::query!("SELECT id, name, email FROM users ORDER BY name LIMIT 2000")
+        .select_as()
+        .await
+}

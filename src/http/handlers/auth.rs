@@ -1,0 +1,96 @@
+use laravel::auth::Auth;
+use laravel::hash::Password;
+use laravel::inertia::{self, Inertia, Page};
+use laravel::model::create;
+use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
+use laravel::validation::ValidRequest;
+
+use crate::models::User;
+
+#[laravel::auth::page(login)]
+pub async fn login() -> Page {
+    inertia::render("Auth/Login", ())
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct Login {
+    #[transform(lowercase)]
+    #[validate(required, email)]
+    pub email: String,
+    #[validate(required)]
+    pub password: Password,
+    #[serde(default)]
+    pub remember: bool,
+}
+
+pub async fn authenticate(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {
+    let limit = Limit::per_minute(5);
+    let key = format!("login:{}|{}", login.email, login.request().ip());
+
+    rate_limit::check(&key, limit).await??;
+
+    let user = match auth
+        .attempt(&login.email, &login.password)
+        .remember(login.remember)
+        .await
+    {
+        Ok(user) => user,
+        Err(error) => {
+            rate_limit::hit(&key, limit).await?;
+            return Err(error);
+        }
+    };
+
+    rate_limit::clear(&key).await?;
+
+    if user.is_admin() {
+        return Ok(Redirect::intended(crate::http::handlers::admin::dashboard::show, ()));
+    }
+
+    Ok(Redirect::intended(crate::http::handlers::client::dashboard::show, ()))
+}
+
+pub async fn register() -> Page {
+    inertia::render("Auth/Register", ())
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct Registration {
+    #[validate(required, max_length(255))]
+    pub name: String,
+    #[transform(lowercase)]
+    #[validate(required, email, max_length(255), unique(User::email))]
+    pub email: String,
+    #[validate(required, min_length(8), confirmed)]
+    pub password: Password,
+    #[validate(max_length(255))]
+    pub company: Option<String>,
+    #[transform(uppercase)]
+    #[validate(max_length(2))]
+    pub country: Option<String>,
+}
+
+pub async fn store(auth: Auth<User>, Valid(form): Valid<Registration>) -> laravel::Result<Redirect> {
+    let user = create!(User {
+        name: &form.name,
+        email: &form.email,
+        password: &form.password,
+        company: form.company.clone(),
+        country: form.country.clone(),
+    })
+    .await?;
+
+    auth.login(&user).await?;
+
+    Ok(Redirect::to("/client"))
+}
+
+pub async fn logout(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
+    auth.logout().await?;
+    inertia.clear_history();
+
+    Ok(Redirect::to("/"))
+}

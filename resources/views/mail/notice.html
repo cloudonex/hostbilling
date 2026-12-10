@@ -1,0 +1,86 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block head %}
+<style>
+.content a { color: {{ brand.color }}; }
+.markdown p, .markdown ul, .markdown ol, .markdown table, .markdown blockquote, .markdown pre { margin: 0 0 16px; }
+.markdown h2, .markdown h3, .markdown h4 { margin: 24px 0 8px; color: #14112b; }
+.markdown blockquote { padding-inline-start: 12px; border-inline-start: 3px solid {{ brand.color }}; color: #4b4766; }
+.markdown code { padding: 1px 4px; border-radius: 4px; background-color: #f1f5f9; font-size: 14px; }
+.markdown pre { padding: 12px; border-radius: 8px; background-color: #f1f5f9; overflow-x: auto; }
+.markdown th, .markdown td { padding: 6px 10px; border: 1px solid #e2e8f0; text-align: start; }
+</style>
+{% endblock %}
+
+{% block header %}
+<tr>
+<td class="header" style="padding: 0 0 32px;">
+<a href="{{ home_url }}" style="display: inline-block; color: #14112b; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; text-decoration: none;">
+<table cellpadding="0" cellspacing="0" role="presentation"><tr>
+{%- if brand.logo %}
+<td style="padding-right: 10px; vertical-align: middle;"><img src="{{ brand.logo }}" alt="{{ brand.name }}" height="36" style="display: block; height: 36px; width: auto; max-width: 220px; border: 0;"></td>
+{%- endif %}
+{%- if brand.show_name %}
+<td style="vertical-align: middle; color: #14112b; font-size: 18px; font-weight: 700;">{{ brand.name }}</td>
+{%- endif %}
+</tr></table>
+</a>
+<div style="margin-top: 20px; height: 4px; width: 48px; border-radius: 2px; background-color: {{ brand.color }}; line-height: 4px; font-size: 0;">&nbsp;</div>
+</td>
+</tr>
+{% endblock %}
+
+{% block content %}
+<div dir="{{ dir }}"{% if dir == "rtl" %} style="text-align: right;"{% endif %}>
+    <h1>{{ heading }}</h1>
+    {% if mail_text %}
+        {% for line in lines %}
+            <p>{{ line.text }}</p>
+        {% endfor %}
+    {% else %}
+        {{ body }}
+    {% endif %}
+
+    {% if details %}
+        {% if mail_text %}
+            {% call mail.panel() %}
+                {% for row in details %}
+                    <strong>{{ row[0] }}:</strong> {{ row[1] }}<br>
+                {% endfor %}
+            {% endcall %}
+        {% else %}
+            <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin: 0 0 24px;">
+                <tr>
+                    <td bgcolor="{{ brand.light }}" style="padding: 16px 20px; border-left: 4px solid {{ brand.color }}; border-radius: 8px; background-color: {{ brand.light }}; color: #14112b; font-size: 15px; line-height: 1.7;">
+                        {% for row in details %}
+                            <strong>{{ row[0] }}:</strong> {{ row[1] }}<br>
+                        {% endfor %}
+                    </td>
+                </tr>
+            </table>
+        {% endif %}
+    {% endif %}
+
+    {% if action_url %}
+        {% if mail_text %}
+            <p><a href="{{ action_url }}">{{ action_label }}</a></p>
+        {% else %}
+            <table cellpadding="0" cellspacing="0" role="presentation" style="margin: 8px 0 24px;">
+                <tr>
+                    <td align="center" bgcolor="{{ brand.color }}" style="border-radius: 8px; background-color: {{ brand.color }};">
+                        <a href="{{ action_url }}" target="_blank" rel="noopener" style="display: inline-block; padding: 13px 22px; border-radius: 8px; color: {{ brand.button_text }}; font-size: 15px; font-weight: 600; line-height: 1; text-decoration: none;">{{ action_label }}</a>
+                    </td>
+                </tr>
+            </table>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block footer %}
+{% call mail.footer() %}
+{% if brand.tagline %}{{ brand.tagline }}<br>{% endif %}
+&copy; {{ brand.name }}{% if brand.address %} &middot; {{ brand.address }}{% endif %}
+{% endcall %}
+{% endblock %}
