@@ -13,6 +13,14 @@ Billing and client management for web hosting companies: a storefront, cart and 
 - **Languages:** English, Spanish, French, German, Portuguese, Bengali and Arabic (right to left), with translatable products and pages, a visitor language switcher and per-user language choice.
 - **Affiliates:** referral tracking and commissions.
 
+## Deploy with Aeflow
+
+[Deploy to Aeflow](https://cloud.aeflow.com/deploy?repository=https://github.com/cloudonex/hostbilling)
+
+Aeflow reads [`deploy.aeflow.json`](deploy.aeflow.json): it creates the PostgreSQL database, writes the environment, builds the app, starts the queue worker and the scheduler, and gives you a link to create your administrator account.
+
+Installing it yourself instead? Set `SETUP_TOKEN` in `.env` to a long random value, then open `/setup/<token>` once to create the first administrator. The page closes as soon as an administrator exists.
+
 ## Requirements
 
 - Rust 1.99 or later

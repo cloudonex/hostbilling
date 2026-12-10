@@ -9,4 +9,5 @@ pub mod client;
 pub mod domains;
 pub mod locale;
 pub mod payments;
+pub mod setup;
 pub mod site;

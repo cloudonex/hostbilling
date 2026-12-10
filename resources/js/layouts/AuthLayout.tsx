@@ -15,7 +15,7 @@ export default function AuthLayout({
     title: string;
     description: string;
     children: ReactNode;
-    footer: ReactNode;
+    footer?: ReactNode;
 }) {
     const t = useT();
     const { app } = usePage<SharedProps>().props;
@@ -28,7 +28,7 @@ export default function AuthLayout({
                     <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
                     <p className="mt-2 text-sm text-ink-500">{description}</p>
                     <div className="mt-8">{children}</div>
-                    <p className="mt-8 text-center text-sm text-ink-500">{footer}</p>
+                    {footer && <p className="mt-8 text-center text-sm text-ink-500">{footer}</p>}
                 </div>
                 <Link href="/" className="text-xs text-ink-500 hover:text-ink-900">
                     <span className="inline-block rtl:-scale-x-100">←</span> {t('Back to :name', { name: app.name })}

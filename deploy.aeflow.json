@@ -1,0 +1,59 @@
+{
+    "version": 1,
+    "name": "HostBilling",
+    "description": "Billing, client area and storefront for hosting companies.",
+    "type": "laravel_rust",
+    "web": { "health_check": "/up" },
+    "services": {
+        "database": { "engines": ["postgresql"], "required": true },
+        "redis": { "required": false }
+    },
+    "processes": [{ "name": "Queue", "command": "./app queue:work", "stop_seconds": 120 }],
+    "schedule": [{ "name": "Scheduler", "command": "./app schedule:run", "cron": "* * * * *" }],
+    "inputs": [
+        {
+            "name": "APP_NAME",
+            "label": "Company name",
+            "type": "text",
+            "default": "HostBilling",
+            "required": true
+        },
+        {
+            "name": "MAIL_FROM_ADDRESS",
+            "label": "Send emails from",
+            "type": "email",
+            "description": "The address invoices and notices come from."
+        },
+        {
+            "name": "RESEND_API_KEY",
+            "label": "Resend API key",
+            "type": "secret",
+            "description": "Leave blank to skip sending email for now; it can be added to the environment later."
+        }
+    ],
+    "environment": {
+        "variables": {
+            "APP_ENV": "production",
+            "APP_DEBUG": "false",
+            "APP_KEY": "${generate.laravel_key}",
+            "APP_URL": "${app.url}",
+            "SETUP_TOKEN": "${generate.secret}",
+            "DB_CONNECTION": "postgres",
+            "DATABASE_URL": "${database.url}",
+            "SESSION_DRIVER": "database",
+            "CACHE_STORE": "database",
+            "QUEUE_CONNECTION": "database",
+            "REDIS_URL": { "value": "redis://${redis.host}:${redis.port}", "when": "redis" },
+            "MEDIA_DISK": "public",
+            "DOWNLOADS_DISK": "local",
+            "MAIL_MAILER": { "value": "resend", "when": "input.RESEND_API_KEY" },
+            "MAIL_FROM_NAME": "${input.APP_NAME}",
+            "LOG_CHANNEL": "stderr"
+        },
+        "required": ["APP_KEY", "DATABASE_URL"]
+    },
+    "welcome": {
+        "label": "Create your administrator account",
+        "url": "${app.url}/setup/${env.SETUP_TOKEN}"
+    }
+}

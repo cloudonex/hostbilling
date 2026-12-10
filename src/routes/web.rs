@@ -3,7 +3,7 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, cart_coupons, cart_domains, cart_items, carts, checkouts, domains, locale, payments, site,
+    auth, cart_coupons, cart_domains, cart_items, carts, checkouts, domains, locale, payments, setup, site,
 };
 use crate::http::middleware::{require_admin, track_affiliate};
 
@@ -38,6 +38,10 @@ pub fn routes(route: &mut Router) {
             .middleware(Throttle::per_minute(5).bucket("register"));
     });
     route.post("/logout", auth::logout).middleware(Authenticate);
+    route.get("/setup/{token}", setup::show);
+    route
+        .post("/setup/{token}", setup::store)
+        .middleware(Throttle::per_minute(10).bucket("setup"));
     route
         .put("/locale", locale::update)
         .middleware(Throttle::per_minute(30).bucket("locale"));
