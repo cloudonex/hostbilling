@@ -30,6 +30,8 @@ pub fn configure() -> ApplicationBuilder {
             });
         })
         .with_middleware(|middleware, _| {
+            // Nginx on the same server terminates TLS: trust its X-Forwarded-* headers so redirects stay on https.
+            middleware.trust_proxies(["127.0.0.0/8", "::1/128"]);
             middleware.web(|web| {
                 web.append(set_locale);
                 web.append(inertia::middleware(HandleInertiaRequests));

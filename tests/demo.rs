@@ -32,3 +32,22 @@ async fn the_demo_fills_every_part_of_the_app(app: Application) -> laravel::Resu
 
     Ok(())
 }
+
+#[laravel::test]
+async fn redirects_keep_https_behind_the_local_proxy(app: Application) -> laravel::Result<()> {
+    app.seed(seeders::demo).await;
+
+    let response = app
+        .post("/login")
+        .header("X-Forwarded-Proto", "https")
+        .header("X-Forwarded-Host", "demo.example.com")
+        .json(json!({ "email": "client@example.com", "password": "demo1234" }))
+        .await;
+    let location = response.header("location").unwrap_or_default().to_owned();
+    assert!(
+        location.starts_with("https://demo.example.com/"),
+        "redirected to {location}"
+    );
+
+    Ok(())
+}
