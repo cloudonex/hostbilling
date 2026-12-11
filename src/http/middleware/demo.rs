@@ -38,7 +38,7 @@ pub fn refusal(method: &str, path: &str, content_type: &str) -> Option<&'static 
         Some(tk("Uploading and deleting files is turned off in the demo."))
     } else if path == "/locale" || under("/admin/settings/localisation") {
         Some(tk("The demo is shown in English only."))
-    } else if under("/client/account") || under("/admin/staff") || under("/admin/roles") {
+    } else if under("/client/account") || under("/admin/profile") || under("/admin/staff") || under("/admin/roles") {
         Some(tk("Accounts, passwords and staff can't be changed in the demo."))
     } else if under("/admin/servers") {
         Some(tk("Servers can't be added or changed in the demo."))
@@ -65,6 +65,7 @@ mod tests {
         assert!(refusal("POST", "/admin/tickets/1/replies", "multipart/form-data; boundary=x").is_some());
         assert!(refusal("PUT", "/locale", "application/json").is_some());
         assert!(refusal("PUT", "/client/account/password", "application/json").is_some());
+        assert!(refusal("PUT", "/admin/profile/password", "application/json").is_some());
         assert!(refusal("POST", "/admin/servers/1/test", "application/json").is_some());
         assert!(refusal("DELETE", "/admin/media/1", "").is_some());
         assert!(refusal("PUT", "/admin/settings/custom-code", "application/json").is_some());

@@ -188,6 +188,8 @@ pub fn describe(method: &str, path: &str) -> (&'static str, &'static str) {
         ("POST", "/client/affiliate/withdrawal") => {
             ("client.affiliate_withdrawal", tk("Asked for an affiliate withdrawal"))
         }
+        ("PUT", "/admin/profile") => ("staff.profile_updated", tk("Updated their own profile")),
+        ("PUT", "/admin/profile/password") => ("staff.password_changed", tk("Changed their own password")),
         ("PUT", "/client/account") => ("client.profile_updated", tk("Updated the profile")),
         ("PUT", "/client/account/password") => ("client.password_changed", tk("Changed the password")),
         ("POST", "/cart/domains") => ("cart.domain_added", tk("Added a domain to the cart")),

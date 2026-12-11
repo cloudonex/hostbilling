@@ -34,7 +34,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
     ];
 
     return (
-        <PanelLayout sections={sections} home="/client">
+        <PanelLayout sections={sections} home="/client" profile="/client/account">
             {children}
         </PanelLayout>
     );

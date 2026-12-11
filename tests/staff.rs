@@ -245,3 +245,34 @@ fn every_admin_route_names_what_it_needs() {
         "give these a line in permissions::required: {unmapped:#?}"
     );
 }
+
+#[laravel::test]
+async fn staff_keep_their_own_profile(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+
+    app.get("/admin/profile").acting_as(&admin).await.assert_ok();
+    app.put("/admin/profile")
+        .acting_as(&admin)
+        .json(json!({ "name": "Alex Morgan", "locale": "de" }))
+        .await
+        .assert_redirect_to("/admin/profile");
+
+    let saved = User::query()
+        .filter(User::id.eq(admin.id))
+        .first()
+        .await?
+        .expect("admin");
+    assert_eq!(saved.name, "Alex Morgan");
+    assert_eq!(saved.locale.as_deref(), Some("de"));
+
+    app.put("/admin/profile")
+        .acting_as(&admin)
+        .json(json!({ "name": "Alex Morgan", "locale": "xx" }))
+        .await
+        .assert_invalid(&["locale"]);
+
+    let client = User::factory().create().await?;
+    app.get("/admin/profile").acting_as(&client).await.assert_not_found();
+
+    Ok(())
+}

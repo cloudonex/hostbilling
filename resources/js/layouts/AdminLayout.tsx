@@ -119,6 +119,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <PanelLayout
             sections={allowed}
             home="/admin"
+            profile="/admin/profile"
             badge={t('Administration')}
             search={<AdminSearch pages={allowed.flatMap((section) => section.items)} />}
         >

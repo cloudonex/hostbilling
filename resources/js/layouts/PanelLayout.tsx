@@ -7,6 +7,7 @@ import ImpersonationBanner from '@/components/ImpersonationBanner';
 import Logo from '@/components/Logo';
 import { cx } from '@/components/ui';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
+import UserMenu from '@/components/UserMenu';
 import { useT } from '@/lib/i18n';
 import type { SharedProps } from '@/types';
 
@@ -28,6 +29,7 @@ export default function PanelLayout({
     home,
     badge,
     search,
+    profile,
     children,
 }: {
     sections: NavSection[];
@@ -35,10 +37,12 @@ export default function PanelLayout({
     badge?: string;
     /** Shown in the header in place of the language switcher. */
     search?: ReactNode;
+    /** Where "My profile" in the user menu leads. */
+    profile: string;
     children: ReactNode;
 }) {
     const t = useT();
-    const { app, auth } = usePage<SharedProps>().props;
+    const { app } = usePage<SharedProps>().props;
     const { url } = usePage();
     const [open, setOpen] = useState(false);
     const path = url.split('?')[0];
@@ -124,31 +128,8 @@ export default function PanelLayout({
                         </Link>
                     )}
                     <div className="flex shrink-0 items-center gap-3">
-                        {search ? (
-                            <Link
-                                href="/"
-                                className="hidden text-sm font-medium text-ink-500 hover:text-ink-900 xl:block"
-                            >
-                                {t('View website')}
-                            </Link>
-                        ) : (
-                            <LanguageSwitcher className="hidden sm:inline-flex" />
-                        )}
-                        <div className="hidden text-end md:block">
-                            <p className="text-sm font-semibold">{auth.user?.name}</p>
-                            <p className="text-xs text-ink-500">{auth.user?.email}</p>
-                        </div>
-                        <span className="grid size-9 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">
-                            {auth.user?.name.charAt(0).toUpperCase()}
-                        </span>
-                        <Link
-                            href="/logout"
-                            method="post"
-                            as="button"
-                            className="rounded-lg px-3 py-2 text-sm font-medium text-ink-500 hover:bg-slate-100 hover:text-ink-900"
-                        >
-                            {t('Log out')}
-                        </Link>
+                        {!search && <LanguageSwitcher className="hidden sm:inline-flex" />}
+                        <UserMenu profile={profile} />
                     </div>
                 </header>
                 <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8">{children}</main>

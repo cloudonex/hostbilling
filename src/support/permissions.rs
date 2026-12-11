@@ -154,6 +154,8 @@ pub fn required(method: &str, path: &str) -> Needs {
         "" => Needs::Staff,
         // Each kind of result is filtered by the searcher's own permissions.
         "search" => Needs::Staff,
+        // Everyone on the team keeps their own profile.
+        "profile" => Needs::Staff,
         "clients" if path.ends_with("/impersonation") => Needs::Any(&["clients.impersonate"]),
         "clients" if path.ends_with("/create") || path.ends_with("/edit") => Needs::Any(&["clients.manage"]),
         "clients" => either(&["clients.view"], &["clients.manage"]),

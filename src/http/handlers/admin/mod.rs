@@ -21,6 +21,7 @@ pub mod media_library;
 pub mod menus;
 pub mod orders;
 pub mod pages;
+pub mod profile;
 pub mod quote_pdfs;
 pub mod quotes;
 pub mod roles;
