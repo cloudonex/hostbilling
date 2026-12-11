@@ -21,7 +21,7 @@ async fn the_demo_fills_every_part_of_the_app(app: Application) -> laravel::Resu
         .await?;
     assert!(unpaid.unwrap_or_default() > 0, "some invoices are still to be paid");
 
-    app.post("/login")
+    app.post("/admin/login")
         .json(json!({ "email": "admin@cloudonex.com", "password": "demo1234" }))
         .await
         .assert_redirect_to("/admin");

@@ -105,7 +105,7 @@ async fn administrators_add_roles_and_staff(app: Application) -> laravel::Result
     .await;
 
     let signed_in = app
-        .post("/login")
+        .post("/admin/login")
         .json(json!({ "email": "sam@example.com", "password": "a-long-password" }))
         .await;
     app.get("/admin/quotes").with_cookies_from(&signed_in).await.assert_ok();
@@ -188,7 +188,7 @@ async fn switched_off_staff_are_shut_out(app: Application) -> laravel::Result<()
     let admin = User::factory().admin().create().await?;
     let member = User::factory().admin().create().await?;
     let signed_in = app
-        .post("/login")
+        .post("/admin/login")
         .json(json!({ "email": member.email, "password": "password" }))
         .await;
     app.get("/admin").with_cookies_from(&signed_in).await.assert_ok();
@@ -200,8 +200,8 @@ async fn switched_off_staff_are_shut_out(app: Application) -> laravel::Result<()
         .assert_redirect_to("/admin/staff");
 
     app.get("/admin").with_cookies_from(&signed_in).await.assert_not_found();
-    app.post("/login")
-        .from("/login")
+    app.post("/admin/login")
+        .from("/admin/login")
         .json(json!({ "email": member.email, "password": "password" }))
         .await
         .assert_invalid(&["email"]);

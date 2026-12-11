@@ -88,7 +88,7 @@ pub fn pattern(path: &str) -> String {
 /// `other` with its path, so nothing escapes the log; `tests/audit.rs` checks every route has a line.
 pub fn describe(method: &str, path: &str) -> (&'static str, &'static str) {
     match (method, pattern(path).as_str()) {
-        ("POST", "/login") => ("auth.login", tk("Signed in")),
+        ("POST", "/login") | ("POST", "/admin/login") => ("auth.login", tk("Signed in")),
         ("POST", "/logout") => ("auth.logout", tk("Signed out")),
         ("PUT", "/locale") => ("account.language", tk("Changed language")),
         ("DELETE", "/impersonation") => ("client.impersonation_ended", tk("Returned to own account")),

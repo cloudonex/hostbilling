@@ -6,59 +6,70 @@ import AuthLayout from '@/layouts/AuthLayout';
 import { useT } from '@/lib/i18n';
 import type { SharedProps } from '@/types';
 
-export default function Login() {
+/** The client sign-in at /login and the staff sign-in at /admin/login; each only accepts its own accounts. */
+export default function Login({ area }: { area: 'client' | 'admin' }) {
     const t = useT();
-    const { demo } = usePage<SharedProps>().props;
+    const { app, demo } = usePage<SharedProps>().props;
+    const staff = area === 'admin';
+    const action = staff ? '/admin/login' : '/login';
     const form = useForm({ email: '', password: '', remember: false });
+    const demoEmail = demo && (staff ? demo.admin : demo.client);
 
     function submit(event: FormEvent) {
         event.preventDefault();
-        form.post('/login', { onFinish: () => form.reset('password') });
+        form.post(action, { onFinish: () => form.reset('password') });
     }
 
     return (
         <AuthLayout
-            title={t('Welcome back')}
-            description={t('Log in to manage your services, domains and invoices.')}
+            badge={staff ? t('Administration') : undefined}
+            title={staff ? t('Staff sign in') : t('Welcome back')}
+            description={
+                staff
+                    ? t('Sign in to manage :name.', { name: app.name })
+                    : t('Log in to manage your services, domains and invoices.')
+            }
             footer={
-                <>
-                    {t('New here?')}{' '}
-                    <Link href="/register" className="font-semibold text-brand-600">
-                        {t('Create an account')}
-                    </Link>
-                </>
+                staff ? undefined : (
+                    <>
+                        {t('New here?')}{' '}
+                        <Link href="/register" className="font-semibold text-brand-600">
+                            {t('Create an account')}
+                        </Link>
+                    </>
+                )
             }
         >
-            <Head title={t('Log in')} />
-            {demo && (
-                <div className="mb-6 rounded-xl bg-brand-50 p-4 ring-1 ring-brand-100">
+            <Head title={staff ? t('Staff sign in') : t('Log in')} />
+            {demo && demoEmail && (
+                <div className="mb-6 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
                     <p className="text-sm font-semibold text-ink-900">{t('Try the demo')}</p>
                     <p className="mt-0.5 text-xs text-ink-500">
-                        {t('Sign in with one click. The password for both is :password.', { password: demo.password })}
+                        {t('Sign in with one click, or use :email with the password :password.', {
+                            email: demoEmail,
+                            password: demo.password,
+                        })}
                     </p>
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                        {(
-                            [
-                                [t('Admin area'), demo.admin],
-                                [t('Client area'), demo.client],
-                            ] as const
-                        ).map(([label, email]) => (
-                            <Button
-                                key={email}
-                                type="button"
-                                variant="secondary"
-                                disabled={form.processing}
-                                onClick={() =>
-                                    router.post('/login', { email, password: demo.password, remember: false })
-                                }
-                            >
-                                {label}
-                            </Button>
-                        ))}
-                    </div>
+                    <Button
+                        type="button"
+                        className="mt-3 w-full"
+                        disabled={form.processing}
+                        onClick={() =>
+                            router.post(action, { email: demoEmail, password: demo.password, remember: false })
+                        }
+                    >
+                        {staff ? t('Open the demo admin') : t('Open the demo client area')}
+                    </Button>
+                    <Link
+                        href={staff ? '/login' : '/admin/login'}
+                        className="mt-3 block text-center text-xs font-semibold text-brand-600 hover:text-brand-700"
+                    >
+                        {staff ? t('Try the client area instead') : t('Try the admin instead')}{' '}
+                        <span className="inline-block rtl:-scale-x-100">→</span>
+                    </Link>
                 </div>
             )}
-            <form onSubmit={submit} className="space-y-5">
+            <form onSubmit={submit} className="space-y-4">
                 <Field label={t('Email')} error={form.errors.email}>
                     <Input
                         type="email"
@@ -82,7 +93,7 @@ export default function Login() {
                     onChange={(value) => form.setData('remember', value)}
                 />
                 <Button type="submit" size="lg" className="w-full" disabled={form.processing}>
-                    {t('Log in')}
+                    {staff ? t('Sign in') : t('Log in')}
                 </Button>
             </form>
         </AuthLayout>

@@ -26,6 +26,7 @@ export default function Register() {
 
     return (
         <AuthLayout
+            wide
             title={t('Create your account')}
             description={t('It takes less than a minute.')}
             footer={

@@ -18,10 +18,10 @@ Explore a fully stocked hosting company, with about a year of clients, services,
 | Area | Link | Email | Password |
 | --- | --- | --- | --- |
 | Website | [hostbilling-demo.cloudonex.com](https://hostbilling-demo.cloudonex.com) | | |
-| Admin panel | [Sign in](https://hostbilling-demo.cloudonex.com/login) | `admin@cloudonex.com` | `demo1234` |
+| Admin panel | [Sign in](https://hostbilling-demo.cloudonex.com/admin/login) | `admin@cloudonex.com` | `demo1234` |
 | Client area | [Sign in](https://hostbilling-demo.cloudonex.com/login) | `client@example.com` | `demo1234` |
 
-The sign-in page also has one-click **Admin area** and **Client area** buttons. The demo resets to fresh data every hour. Because everyone shares it, uploads, emails, language changes, account and staff changes, servers, custom code and feature switches are turned off.
+Each sign-in page has a one-click button for its demo account. The demo resets to fresh data every hour. Because everyone shares it, uploads, emails, language changes, account and staff changes, servers, custom code and feature switches are turned off.
 
 ## Features
 

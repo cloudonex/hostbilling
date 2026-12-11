@@ -125,8 +125,8 @@ async fn staff_sign_ins_are_recorded(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let client = User::factory().create().await?;
 
-    for user in [&admin, &client] {
-        app.post("/login")
+    for (user, page) in [(&admin, "/admin/login"), (&client, "/login")] {
+        app.post(page)
             .json(json!({ "email": user.email, "password": "password" }))
             .await
             .assert_redirect();

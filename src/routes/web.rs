@@ -44,6 +44,8 @@ pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", auth::login);
         route.post("/login", auth::authenticate);
+        route.get("/admin/login", auth::admin_login);
+        route.post("/admin/login", auth::authenticate_admin);
         route.get("/register", auth::register);
         route
             .post("/register", auth::store)
