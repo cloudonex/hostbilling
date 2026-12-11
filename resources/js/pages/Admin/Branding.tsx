@@ -20,7 +20,8 @@ type Stored = Omit<
 
 type ImageKey = 'logo' | 'logo_dark' | 'favicon';
 
-const PRESETS = ['#6420f5', '#2563eb', '#0891b2', '#059669', '#ea580c', '#e11d48', '#0f172a'];
+/** Neutral, the default, comes first. */
+const PRESETS = ['#0f172a', '#6420f5', '#2563eb', '#0891b2', '#059669', '#ea580c', '#e11d48'];
 
 const SHADES: [number, number, number][] = [
     [50, 255, 0.94],
@@ -216,7 +217,7 @@ export default function Branding({
                                 <div className="flex flex-wrap items-center gap-3">
                                     <input
                                         type="color"
-                                        value={colors ? form.data.primary_color : '#6420f5'}
+                                        value={colors ? form.data.primary_color : PRESETS[0]}
                                         onChange={(event) => form.setData('primary_color', event.target.value)}
                                         className="h-10 w-14 cursor-pointer rounded-lg border border-slate-300 bg-white p-1"
                                     />

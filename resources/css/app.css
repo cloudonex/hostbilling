@@ -12,17 +12,17 @@
         'Noto Color Emoji';
     --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
 
-    --color-brand-50: #f3f1ff;
-    --color-brand-100: #e9e5ff;
-    --color-brand-200: #d5ceff;
-    --color-brand-300: #b5a6ff;
-    --color-brand-400: #9274ff;
-    --color-brand-500: #733ffe;
-    --color-brand-600: #6420f5;
-    --color-brand-700: #5512db;
-    --color-brand-800: #4611b3;
-    --color-brand-900: #3b1192;
-    --color-brand-950: #220764;
+    --color-brand-50: #f1f1f2;
+    --color-brand-100: #e2e3e5;
+    --color-brand-200: #c3c5ca;
+    --color-brand-300: #93979f;
+    --color-brand-400: #5c616e;
+    --color-brand-500: #313748;
+    --color-brand-600: #0f172a;
+    --color-brand-700: #0d1424;
+    --color-brand-800: #0b101d;
+    --color-brand-900: #080d17;
+    --color-brand-950: #060910;
 
     --radius-brand: 0.75rem;
 

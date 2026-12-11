@@ -19,6 +19,9 @@ pub const FONTS: &[&str] = &[
 
 const SERIF: &[&str] = &["Lora", "Merriweather"];
 
+/// The Neutral theme: a near-black slate that suits any logo.
+pub const DEFAULT_COLOR: &str = "#0f172a";
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Branding {
@@ -59,7 +62,7 @@ impl Default for Branding {
             logo_dark: None,
             favicon: None,
             show_name: true,
-            primary_color: "#6420f5".into(),
+            primary_color: DEFAULT_COLOR.into(),
             heading_font: "Plus Jakarta Sans".into(),
             body_font: "Inter".into(),
             radius: "rounded".into(),
@@ -112,7 +115,7 @@ pub fn is_legacy_path(value: &str) -> bool {
 impl Branding {
     /// What every page needs to draw the brand: shared with Inertia and read by the root view.
     pub fn shared(&self) -> Value {
-        let palette = palette(&self.primary_color).unwrap_or_else(|| palette("#6420f5").expect("default colour"));
+        let palette = palette(&self.primary_color).unwrap_or_else(|| palette(DEFAULT_COLOR).expect("default colour"));
         let css = palette
             .iter()
             .map(|(shade, hex)| format!("--color-brand-{shade}:{hex};"))

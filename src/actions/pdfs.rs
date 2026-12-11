@@ -227,7 +227,7 @@ impl Letterhead {
             symbol: settings.currency_symbol,
             color: branding::palette(&branding.primary_color)
                 .and_then(|palette| palette.into_iter().find(|(shade, _)| *shade == 600).map(|(_, hex)| hex))
-                .unwrap_or_else(|| "#6420f5".into()),
+                .unwrap_or_else(|| branding::DEFAULT_COLOR.into()),
             paper: if LETTER_COUNTRIES.contains(&business.country.as_str()) {
                 "us-letter"
             } else {

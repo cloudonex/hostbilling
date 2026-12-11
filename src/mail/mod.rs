@@ -35,7 +35,7 @@ impl Brand {
             logo: branding::public_url(&branding.logo)
                 .map(|logo| if logo.starts_with('/') { url(&logo) } else { logo }),
             show_name: branding.show_name || branding.logo.is_none(),
-            color: shade(600).unwrap_or_else(|| "#6420f5".into()),
+            color: shade(600).unwrap_or_else(|| branding::DEFAULT_COLOR.into()),
             light: shade(50).unwrap_or_else(|| "#f6f2fe".into()),
             button_text: if readable_on_white { "#ffffff" } else { "#14112b" }.into(),
             tagline: branding.tagline,

@@ -71,3 +71,13 @@ async fn the_demo_affiliate_pages_open(app: Application) -> laravel::Result<()> 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn new_installs_and_the_demo_use_the_neutral_theme(app: Application) -> laravel::Result<()> {
+    assert_eq!(app::support::branding::get().await?.primary_color, "#0f172a");
+
+    app.seed(seeders::demo).await;
+    assert_eq!(app::support::branding::get().await?.primary_color, "#0f172a");
+
+    Ok(())
+}
