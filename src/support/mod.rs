@@ -5,6 +5,7 @@ pub mod catalog;
 pub mod content;
 pub mod countries;
 pub mod cycle;
+pub mod features;
 pub mod i18n;
 pub mod keys;
 pub mod markdown;

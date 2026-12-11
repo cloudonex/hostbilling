@@ -1,10 +1,11 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import HelpSearch from '@/components/HelpSearch';
 import { ButtonLink } from '@/components/ui';
 import SiteLayout from '@/layouts/SiteLayout';
 import { useT } from '@/lib/i18n';
+import type { SharedProps } from '@/types';
 
 export type Crumb = { label: string; href?: string };
 
@@ -61,6 +62,7 @@ export default function HelpLayout({
 /** The way out of self-service: a ticket. */
 export function StillNeedHelp() {
     const t = useT();
+    const { features } = usePage<SharedProps>().props;
 
     return (
         <section className="border-t border-slate-100 bg-slate-50/70">
@@ -69,7 +71,7 @@ export function StillNeedHelp() {
                 <p className="max-w-md text-sm text-ink-500">
                     {t('Our support team is happy to help. Open a ticket and we’ll get back to you.')}
                 </p>
-                <ButtonLink href="/client/tickets/create">{t('Open a ticket')}</ButtonLink>
+                {features.tickets && <ButtonLink href="/client/tickets/create">{t('Open a ticket')}</ButtonLink>}
             </div>
         </section>
     );

@@ -7,7 +7,7 @@ import { tk } from '@/lib/i18n';
 import type { SharedProps } from '@/types';
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
-    const { app } = usePage<SharedProps>().props;
+    const { features } = usePage<SharedProps>().props;
 
     const sections: NavSection[] = [
         {
@@ -16,15 +16,15 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
                 { label: tk('Services'), href: '/client/services', icon: icons.server },
                 { label: tk('Domains'), href: '/client/domains', icon: icons.globe },
                 { label: tk('Invoices'), href: '/client/invoices', icon: icons.invoice },
-                { label: tk('Quotes'), href: '/client/quotes', icon: icons.quote },
-                { label: tk('Support'), href: '/client/tickets', icon: icons.support },
-                { label: tk('Help centre'), href: '/help', icon: icons.book },
+                ...(features.quotes ? [{ label: tk('Quotes'), href: '/client/quotes', icon: icons.quote }] : []),
+                ...(features.tickets ? [{ label: tk('Support'), href: '/client/tickets', icon: icons.support }] : []),
+                ...(features.help ? [{ label: tk('Help centre'), href: '/help', icon: icons.book }] : []),
             ],
         },
         {
             title: tk('Account'),
             items: [
-                ...(app.affiliates
+                ...(features.affiliates
                     ? [{ label: tk('Affiliate program'), href: '/client/affiliate', icon: icons.gift }]
                     : []),
                 { label: tk('Profile & security'), href: '/client/account', icon: icons.user },

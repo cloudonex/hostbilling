@@ -28,7 +28,6 @@ struct AffiliateRow {
 #[derive(Serialize, db::FromRow)]
 struct ReferralRow {
     id: i64,
-    uuid: Uuid,
     order_uuid: Option<Uuid>,
     affiliate: String,
     order_id: Option<i64>,

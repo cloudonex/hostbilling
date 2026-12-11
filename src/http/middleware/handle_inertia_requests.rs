@@ -6,7 +6,7 @@ use serde_json::json;
 use crate::config::demo;
 use crate::http::handlers::impersonation;
 use crate::models::User;
-use crate::support::{branding, i18n, permissions, settings};
+use crate::support::{branding, features, i18n, permissions, settings};
 
 pub struct HandleInertiaRequests;
 
@@ -22,6 +22,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         };
         let settings = settings::get().await?;
         let branding = branding::get().await?;
+        let features = features::get().await?;
         // Custom code goes into the HTML document, which only a full page load renders.
         if request.header("X-Inertia").is_none() {
             share_custom_code(request.uri().path()).await?;
@@ -34,7 +35,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             _ => permissions::Access::default(),
         };
         // Tickets waiting on staff, for the badge beside Tickets in the admin menu.
-        let awaiting: Option<i64> = if access.can("tickets.view") {
+        let awaiting: Option<i64> = if features.tickets && access.can("tickets.view") {
             db::query!("SELECT COUNT(*) FROM tickets WHERE status IN ('open', 'customer_reply')")
                 .scalar()
                 .await?
@@ -57,9 +58,10 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "name": settings.company_name,
                 "currency": settings.currency,
                 "symbol": settings.currency_symbol,
-                "affiliates": settings.affiliate_enabled,
+                "affiliates": features.affiliates,
             }),
             branding => branding.shared(),
+            features => features.shared(),
             locale => json!({
                 "current": current,
                 "dir": i18n::direction(&current),

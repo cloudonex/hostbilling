@@ -51,3 +51,23 @@ async fn redirects_keep_https_behind_the_local_proxy(app: Application) -> larave
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_demo_affiliate_pages_open(app: Application) -> laravel::Result<()> {
+    app.seed(seeders::demo).await;
+    let admin = app::models::User::query()
+        .filter(app::models::User::email.eq("admin@cloudonex.com"))
+        .first()
+        .await?
+        .expect("admin");
+    let client = app::models::User::query()
+        .filter(app::models::User::email.eq("client@example.com"))
+        .first()
+        .await?
+        .expect("client");
+
+    app.get("/admin/affiliates").acting_as(&admin).await.assert_ok();
+    app.get("/client/affiliate").acting_as(&client).await.assert_ok();
+
+    Ok(())
+}

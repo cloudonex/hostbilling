@@ -30,6 +30,8 @@ export type Branding = {
 export type SharedProps = {
     app: { name: string; currency: string; symbol: string; affiliates: boolean };
     branding: Branding;
+    /** Which optional features are on; a switched-off feature's links are hidden. */
+    features: Record<Feature, boolean>;
     /** `impersonator` is the administrator signed in as this client, if one is. */
     /** `access` is what a member of staff may do; clients and visitors have none. */
     auth: {
@@ -59,6 +61,8 @@ export type SharedProps = {
 };
 
 export type Language = { code: string; name: string };
+
+export type Feature = 'affiliates' | 'quotes' | 'tickets' | 'help' | 'announcements' | 'credit';
 
 export type Price = {
     product_id: number;

@@ -145,6 +145,7 @@ pub fn describe(method: &str, path: &str) -> (&'static str, &'static str) {
         ("PUT", "/admin/settings/localisation") => ("settings.languages_updated", tk("Updated language settings")),
         ("PUT", "/admin/settings/tax") => ("settings.tax_updated", tk("Updated tax settings")),
         ("PUT", "/admin/settings/custom-code") => ("settings.custom_code", tk("Changed the custom code")),
+        ("PUT", "/admin/settings/features") => ("settings.features", tk("Changed which features are on")),
         ("POST", "/admin/tickets") => ("ticket.opened", tk("Opened a ticket for a client")),
         ("PUT", "/admin/tickets/{id}") => ("ticket.updated", tk("Updated a ticket")),
         ("DELETE", "/admin/tickets/{id}") => ("ticket.deleted", tk("Deleted a ticket")),

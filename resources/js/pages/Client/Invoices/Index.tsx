@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
 import { InvoicesTable } from '@/components/Tables';
@@ -6,10 +6,11 @@ import { Button, Card, Field, Input, Modal, PageHeader } from '@/components/ui';
 import ClientLayout from '@/layouts/ClientLayout';
 import { toCents } from '@/lib/format';
 import { useT } from '@/lib/i18n';
-import type { InvoiceRow } from '@/types';
+import type { InvoiceRow, SharedProps } from '@/types';
 
 export default function Index({ invoices }: { invoices: InvoiceRow[] }) {
     const t = useT();
+    const { features } = usePage<SharedProps>().props;
     const [open, setOpen] = useState(false);
     const form = useForm({ amount: '50.00' });
 
@@ -26,9 +27,11 @@ export default function Index({ invoices }: { invoices: InvoiceRow[] }) {
                 title={t('Invoices')}
                 description={t('Your billing history.')}
                 actions={
-                    <Button variant="secondary" onClick={() => setOpen(true)}>
-                        {t('Add funds')}
-                    </Button>
+                    features.credit && (
+                        <Button variant="secondary" onClick={() => setOpen(true)}>
+                            {t('Add funds')}
+                        </Button>
+                    )
                 }
             />
             <Card>

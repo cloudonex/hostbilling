@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import DomainSearchBox from '@/components/DomainSearchBox';
@@ -7,7 +7,7 @@ import MarkdownEditor from '@/components/MarkdownEditor';
 import { Check, cx } from '@/components/ui';
 import { cycleMonths, formatDate, useMoney } from '@/lib/format';
 import { useT } from '@/lib/i18n';
-import { groupUrl, type ProductCard } from '@/types';
+import { groupUrl, type ProductCard, type SharedProps } from '@/types';
 
 import { type Block, type BlockContext, str } from './definitions';
 
@@ -31,6 +31,7 @@ export default function BlockView({
     onChange?: (data: Block['data']) => void;
 }) {
     const t = useT();
+    const features = usePage<Partial<SharedProps>>().props.features;
     const data = block.data;
     const items = (Array.isArray(data.items) ? data.items : []) as Item[];
 
@@ -242,9 +243,11 @@ export default function BlockView({
                 <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
                     <div className="flex items-end justify-between">
                         <h2 className="text-2xl font-bold">{str(data.heading)}</h2>
-                        <Link href="/announcements" className="text-sm font-semibold text-brand-600">
-                            {t('All announcements')} <span className="inline-block rtl:-scale-x-100">→</span>
-                        </Link>
+                        {features?.announcements !== false && (
+                            <Link href="/announcements" className="text-sm font-semibold text-brand-600">
+                                {t('All announcements')} <span className="inline-block rtl:-scale-x-100">→</span>
+                            </Link>
+                        )}
                     </div>
                     <div className="mt-6 grid gap-6 md:grid-cols-3">
                         {news.map((item) => (

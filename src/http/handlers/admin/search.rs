@@ -8,6 +8,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use crate::models::User;
+use crate::support::features;
 use crate::support::permissions::Access;
 
 /// Results shown per kind of record.
@@ -51,6 +52,7 @@ pub async fn index(
         return Ok(Json(Vec::new()));
     }
     let access = Access::of(&me).await?;
+    let features = features::get().await?;
     let like = format!("%{}%", escape_like(&text));
     let mut groups = Vec::new();
 
@@ -78,7 +80,7 @@ pub async fn index(
         .await?;
         push(&mut groups, "invoices", hits, |key| format!("/admin/invoices/{key}"));
     }
-    if access.can("quotes.view") || access.can("quotes.manage") {
+    if features.quotes && (access.can("quotes.view") || access.can("quotes.manage")) {
         let hits = db::query!(
             "SELECT q.uuid, q.number AS title, CONCAT_WS(' · ', COALESCE(u.name, q.lead_name, q.lead_email), q.subject) AS subtitle,
                 q.status, q.total
@@ -129,7 +131,7 @@ pub async fn index(
         .await?;
         push(&mut groups, "domains", hits, |key| format!("/admin/domains/{key}"));
     }
-    if access.can("tickets.view") || access.can("tickets.manage") {
+    if features.tickets && (access.can("tickets.view") || access.can("tickets.manage")) {
         let hits = db::query!(
             "SELECT t.uuid, CONCAT(t.number, ' · ', t.subject) AS title, u.name AS subtitle, t.status, NULL::BIGINT AS total
              FROM tickets t JOIN users u ON u.id = t.user_id
@@ -141,7 +143,7 @@ pub async fn index(
         .await?;
         push(&mut groups, "tickets", hits, |key| format!("/admin/tickets/{key}"));
     }
-    if access.can("help.manage") {
+    if features.help && access.can("help.manage") {
         let hits = db::query!(
             "SELECT uuid, title, NULL::TEXT AS subtitle, CASE WHEN published THEN 'published' ELSE 'draft' END AS status,
                 NULL::BIGINT AS total

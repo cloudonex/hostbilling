@@ -81,13 +81,26 @@ pub async fn save(location: &str, items: &[Item]) -> laravel::Result<()> {
 /// Both menus, ready to show: hidden groups, unpublished pages and empty headings are left out.
 pub async fn menus() -> laravel::Result<Value> {
     let targets = Targets::load().await?;
+    let features = crate::support::features::get().await?;
     let mut menus = serde_json::Map::new();
     for location in LOCATIONS {
-        let links = resolve(&items(location).await?, &targets, &i18n::current());
+        let mut links = resolve(&items(location).await?, &targets, &i18n::current());
+        without_hidden(&mut links, &features);
         menus.insert(location.into(), serde_json::to_value(links)?);
     }
 
     Ok(Value::Object(menus))
+}
+
+/// Takes out links to switched-off features, and headings left with nothing under them.
+fn without_hidden(links: &mut Vec<Link>, features: &crate::support::features::Features) {
+    links.retain_mut(|link| {
+        without_hidden(&mut link.children, features);
+        match &link.url {
+            Some(url) => !features.hides(url),
+            None => !link.children.is_empty(),
+        }
+    });
 }
 
 /// The pages and product groups menu items can point to, in the visitor's language.

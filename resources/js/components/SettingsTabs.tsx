@@ -6,6 +6,7 @@ import { tk, useT } from '@/lib/i18n';
 
 export const SETTINGS_TABS = [
     { id: 'general', label: tk('General') },
+    { id: 'features', label: tk('Features') },
     { id: 'billing', label: tk('Billing') },
     { id: 'tax', label: tk('Tax') },
     { id: 'payments', label: tk('Payments') },
@@ -19,6 +20,7 @@ export type SettingsTab = (typeof SETTINGS_TABS)[number]['id'];
 
 /** Tabs with a page and form of their own. */
 const OWN_PAGES: Partial<Record<SettingsTab, string>> = {
+    features: '/admin/settings/features',
     tax: '/admin/settings/tax',
     languages: '/admin/settings/localisation',
     code: '/admin/settings/custom-code',

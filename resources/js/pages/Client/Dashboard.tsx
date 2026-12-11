@@ -22,7 +22,7 @@ export default function Dashboard({
 }) {
     const t = useT();
     const money = useMoney();
-    const { auth } = usePage<SharedProps>().props;
+    const { auth, features } = usePage<SharedProps>().props;
 
     return (
         <ClientLayout>
@@ -58,7 +58,7 @@ export default function Dashboard({
                 />
             </div>
 
-            {stats.quotes > 0 && (
+            {features.quotes && stats.quotes > 0 && (
                 <p className="mt-4 text-sm">
                     {stats.quotes === 1
                         ? t('You have 1 quote awaiting your response.')

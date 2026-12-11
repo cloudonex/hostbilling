@@ -12,7 +12,7 @@ pub use handle_inertia_requests::{HandleInertiaRequests, REFRESH_TRANSLATIONS};
 use crate::actions::affiliates;
 use crate::http::handlers::impersonation;
 use crate::models::User;
-use crate::support::{audit, i18n, permissions, settings};
+use crate::support::{audit, features, i18n, permissions, settings};
 
 pub const AFFILIATE_KEY: &str = "affiliate_id";
 
@@ -28,6 +28,16 @@ pub async fn require_admin(
     let access = permissions::Access::of(&user).await?;
     if !access.allows(request.method().as_str(), request.uri().path()) {
         return Err(laravel::abort(403));
+    }
+
+    Ok(next.run(request).await)
+}
+
+/// Switched-off features answer 404, for staff and clients alike.
+#[middleware]
+pub async fn feature_gate(request: Request, next: Next) -> laravel::Result<Response> {
+    if features::get().await?.hides(request.uri().path()) {
+        return Err(laravel::abort(404));
     }
 
     Ok(next.run(request).await)

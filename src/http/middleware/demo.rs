@@ -44,6 +44,8 @@ pub fn refusal(method: &str, path: &str, content_type: &str) -> Option<&'static 
         Some(tk("Servers can't be added or changed in the demo."))
     } else if under("/admin/settings/custom-code") {
         Some(tk("Custom code can't be changed in the demo."))
+    } else if under("/admin/settings/features") {
+        Some(tk("Features can't be switched on or off in the demo."))
     } else {
         None
     }
@@ -66,6 +68,7 @@ mod tests {
         assert!(refusal("POST", "/admin/servers/1/test", "application/json").is_some());
         assert!(refusal("DELETE", "/admin/media/1", "").is_some());
         assert!(refusal("PUT", "/admin/settings/custom-code", "application/json").is_some());
+        assert!(refusal("PUT", "/admin/settings/features", "application/json").is_some());
     }
 
     #[test]

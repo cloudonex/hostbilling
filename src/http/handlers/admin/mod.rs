@@ -9,6 +9,7 @@ pub mod clients;
 pub mod custom_code;
 pub mod dashboard;
 pub mod domains;
+pub mod feature_settings;
 pub mod help_articles;
 pub mod help_categories;
 pub mod help_sections;

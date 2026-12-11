@@ -6,7 +6,7 @@ import AdminSearch from '@/components/AdminSearch';
 import PanelLayout, { type NavItem, type NavSection } from '@/layouts/PanelLayout';
 import { type Ability, useCan } from '@/lib/access';
 import { tk, useT } from '@/lib/i18n';
-import type { SharedProps } from '@/types';
+import type { Feature, SharedProps } from '@/types';
 
 /** Each item names what it needs; staff see only what their role allows. */
 const sections: (Omit<NavSection, 'items'> & { items: (NavItem & { can?: Ability[] })[] })[] = [
@@ -86,15 +86,31 @@ const sections: (Omit<NavSection, 'items'> & { items: (NavItem & { can?: Ability
     },
 ];
 
+/** Admin pages that belong to a feature an administrator can switch off. */
+const FEATURE_PAGES: [string, Feature][] = [
+    ['/admin/quotes', 'quotes'],
+    ['/admin/affiliates', 'affiliates'],
+    ['/admin/tickets', 'tickets'],
+    ['/admin/ticket-departments', 'tickets'],
+    ['/admin/help-articles', 'help'],
+    ['/admin/announcements', 'announcements'],
+];
+
+function hiddenFeature(href: string, features: SharedProps['features']): boolean {
+    return FEATURE_PAGES.some(([page, feature]) => href === page && !features[feature]);
+}
+
 export default function AdminLayout({ children }: { children: ReactNode }) {
     const t = useT();
     const can = useCan();
-    const awaiting = usePage<SharedProps>().props.auth.tickets_awaiting;
+    const { auth, features } = usePage<SharedProps>().props;
+    const awaiting = auth.tickets_awaiting;
     const allowed: NavSection[] = sections
         .map((section) => ({
             ...section,
             items: section.items
                 .filter((item) => !item.can || can(item.can))
+                .filter((item) => !hiddenFeature(item.href, features))
                 .map((item) => (item.href === '/admin/tickets' ? { ...item, count: awaiting } : item)),
         }))
         .filter((section) => section.items.length > 0);
