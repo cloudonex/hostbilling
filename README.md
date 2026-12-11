@@ -5,7 +5,7 @@
 [![Built with Rust](https://img.shields.io/badge/built%20with-Rust-b7410e)](https://www.rust-lang.org)
 [![Deploy to Aeflow](https://img.shields.io/badge/deploy-Aeflow-0f172a)](https://cloud.aeflow.com/deploy?repository=https://github.com/cloudonex/hostbilling)
 
-CloudOnex HostBilling is a free, self-hosted **web hosting billing and automation platform**, an open-source alternative to WHMCS and Blesta. Sell shared hosting, WordPress hosting, VPS, domains, licences and services from your own storefront. Invoice clients, take payments, provision accounts and answer support tickets, all from one fast app built with [Laravel for Rust](https://laravel.com/rust/docs), Inertia, React and Tailwind CSS.
+CloudOnex HostBilling is a free, self-hosted **web hosting billing and automation platform**, an open-source alternative to WHMCS. Sell shared hosting, WordPress hosting, VPS, domains, licences and services from your own storefront. Invoice clients, take payments, provision accounts and answer support tickets, all from one fast app built with [Laravel for Rust](https://laravel.com/rust/docs), Inertia, React and Tailwind CSS.
 
 **[Try the live demo](https://hostbilling-demo.cloudonex.com/login)** · [Features](#features) · [Screenshots](#screenshots) · [Deploy in one click](#deploy-in-one-click-with-aeflow) · [Install it yourself](#install-it-yourself)
 
